@@ -232,8 +232,16 @@ async function onPairSubmit(event: SubmitEvent): Promise<void> {
 async function onUnpair(): Promise<void> {
   if (state.loop?.running) return;
   if (!confirm("Від'єднати агент від сервера?")) return;
-  state.pairing = await unpairAgent();
-  appendLog("info", "Агент від'єднано від сервера.");
+  const { settings, revokeError } = await unpairAgent();
+  state.pairing = settings;
+  if (revokeError) {
+    appendLog(
+      "warn",
+      `Сервер не підтвердив відключення (${revokeError}). Токен видалено з браузера; за потреби відключіть пристрій на сторінці «Агенти».`,
+    );
+  } else {
+    appendLog("info", "Агент від'єднано від сервера.");
+  }
   setStatus("Агент від'єднано. Введіть новий код під'єднання.");
   renderPairing();
 }

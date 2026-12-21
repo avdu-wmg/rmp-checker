@@ -24,6 +24,20 @@ The server stores only the SHA-256 hash of the token.
 
 `400 invalid_code` — unknown, used or expired code (codes live 10 minutes).
 
+## Revoking (unpairing)
+
+`POST /api/agent/revoke` — the agent gives up its own token, e.g. when the
+user presses «Від'єднати» in the side panel. No body.
+
+* `204` — the token is revoked; every further request with it gets `401`.
+  An `AgentRevoked` audit event is written (`context.by = "agent"`).
+* `401` — the token is unknown or already revoked; the agent treats this as
+  success.
+
+This endpoint is exempt from the `X-Agent-Version` check, so an outdated
+agent can still unpair. The agent forgets the token locally even if the
+server cannot be reached; operators can revoke a device on the «Агенти» page.
+
 ## Claiming work
 
 `POST /api/agent/claim`

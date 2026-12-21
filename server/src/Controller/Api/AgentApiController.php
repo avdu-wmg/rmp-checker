@@ -113,6 +113,15 @@ final class AgentApiController extends AbstractController
             : $this->error('lease_lost', 'Задачу передано іншому агенту або її скасовано.', Response::HTTP_CONFLICT);
     }
 
+    #[Route('/revoke', name: 'api_agent_revoke', methods: ['POST'])]
+    #[IsGranted('ROLE_AGENT')]
+    public function revoke(#[CurrentUser] AgentUser $user, AgentPairingService $pairing): Response
+    {
+        $pairing->revokeSelf($user->getAgent());
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
     private function findRow(string $id): JobRow
     {
         return $this->rows->find($id) ?? throw $this->createNotFoundException();
