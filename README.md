@@ -37,6 +37,8 @@ Details: [docs/development.md](docs/development.md).
 
 ## Documentation
 
+* [Опис системи та архітектури](docs/uk/system-description.md)
+* [Інструкція з розгортання](docs/uk/deployment-guide.md)
 * [Architecture](docs/architecture.md)
 * [Agent API](docs/agent-api.md)
 * [Business rules](docs/business-rules.md)

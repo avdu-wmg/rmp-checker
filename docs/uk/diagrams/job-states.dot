@@ -1,0 +1,9 @@
+digraph G {
+  rankdir=LR; nodesep=0.5; ranksep=0.75; fontname="DejaVu Sans";
+  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#334155", fontname="DejaVu Sans", fontsize=11];
+  edge [color="#475569", fontname="DejaVu Sans", fontsize=9];
+  imp [label="Імпорт рядків"]; q [label="В черзі"]; run [label="Обробка"]; fin [label="Формування XLSX"]; done [label="Завершено", fillcolor="#dcfce7"]; fail [label="Помилка", fillcolor="#fee2e2"]; pause [label="Призупинено", fillcolor="#fef9c3"]; stop [label="Зупинено", fillcolor="#fef9c3"];
+  imp -> q -> run -> fin -> done; imp -> fail [label="файл не читається\nабо порожній"]; fin -> fail;
+  run -> pause [label="сесія завершилась /\nзмінилась верстка"]; run -> stop [label="оператор"]; q -> stop; pause -> stop;
+  pause -> q [label="Продовжити"]; stop -> q [label="Продовжити"];
+}

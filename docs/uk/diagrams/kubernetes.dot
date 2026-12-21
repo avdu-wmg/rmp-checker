@@ -1,0 +1,13 @@
+digraph G {
+  rankdir=LR; nodesep=0.4; ranksep=1.0; fontname="DejaVu Sans";
+  node [shape=box, style="rounded,filled", fillcolor=white, color="#334155", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.1"];
+  edge [color="#475569", fontname="DejaVu Sans", fontsize=9];
+  user [label="Браузер оператора\nта агент"];
+  ing [label="Ingress\nTLS"];
+  subgraph cluster_ns { label="Простір імен rmp-checker"; labeljust=l; labelloc=b; style="rounded,filled"; fillcolor="#ecfdf5"; color="#10b981"; fontsize=12;
+    app [label="Deployment rmp-checker\n2 репліки, :8080"]; hub [label="Deployment rmp-checker-mercure\n1 репліка, :3000"]; worker [label="Deployment rmp-checker-worker\n1 репліка"]; mig [label="Job rmp-checker-migrate-N\nперед встановленням / оновленням", style="rounded,filled,dashed"]; }
+  db [label="PostgreSQL\n:5432", shape=cylinder, fillcolor="#fffbeb"]; s3 [label="Сховище S3\n:443 / :9000", shape=cylinder, fillcolor="#fffbeb"];
+  user -> ing [label="443"]; ing -> app [label="/"]; ing -> hub [label="/.well-known/mercure   "];
+  app -> hub; worker -> hub;
+  app -> db; app -> s3; worker -> db; worker -> s3; mig -> db;
+}
