@@ -1,5 +1,5 @@
 # Uploaded and generated spreadsheets. Production uses an S3-compatible bucket
-# (MinIO, Ceph RGW, AWS S3) so application pods stay stateless.
+# (Ceph RGW, SeaweedFS, cloud S3) so application pods stay stateless.
 flysystem:
     storages:
         jobs.storage:

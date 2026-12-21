@@ -70,6 +70,11 @@ config:
   S3_BUCKET: rmp-checker
   S3_USE_PATH_STYLE_ENDPOINT: "0"
   LOG_LEVEL: info
+  APP_DOMAIN: rmp-checker.example.org
+  # Days after which uploaded files, results and rows are purged (audit is kept).
+  RETENTION_DAYS: "30"
+  # Agents below this version get HTTP 426. Bump after a registry layout change.
+  AGENT_MIN_VERSION: "5.0.0"
 
 # Secret values are read from a pre-existing Secret.
 secrets:
@@ -185,6 +190,9 @@ mercure:
     tag: v1.1.9
     pullPolicy: IfNotPresent
   containerPort: 3000
+  # Subscriber authorization cookie. The __Secure- prefix requires HTTPS;
+  # use a prefix-less name only for plain-HTTP test clusters.
+  cookieName: __Secure-mercure_access_token
   # Public URL used by browsers/extension. Default: https://<first ingress host>/.well-known/mercure
   publicUrl: ""
   # Allowed CORS origins for subscribers, e.g. the extension origin.
