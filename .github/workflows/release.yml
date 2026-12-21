@@ -94,7 +94,7 @@ jobs:
           fi
 
       - name: Package
-        run: (cd dist && zip -qr "../rmp-checker-agent-${GITHUB_REF_NAME}.zip" .)
+        run: pnpm package "rmp-checker-agent-${GITHUB_REF_NAME}.zip"
 
       - uses: actions/upload-artifact@v4
         with:

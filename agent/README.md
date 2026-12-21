@@ -10,7 +10,8 @@
 
 ```bash
 pnpm install
-pnpm build        # результат у dist/
+pnpm build        # результат у dist/ (+ перевірка маніфесту, scripts/verify-dist.mjs)
+pnpm package      # zip з dist/: rmp-checker-agent-<версія>.zip (або pnpm package <файл.zip>)
 pnpm test         # vitest + happy-dom, фікстури в tests/fixtures/registry
 pnpm dev          # vite з HMR для розробки
 ```
@@ -45,6 +46,13 @@ cookies + `DOMParser`) and submits raw facts. The server computes the output
 columns.
 
 - **Build:** `pnpm install && pnpm build` → load `dist/` via _Load unpacked_.
+  The build ends with `scripts/verify-dist.mjs`, which checks that every file
+  the manifest references exists and that the content script modules are
+  web-accessible on the registry origin. `pnpm package [out.zip]` zips `dist/`
+  (used by the CI and release workflows).
+- **Already open registry tabs:** the side panel injects the content script
+  with `chrome.scripting.executeScript`, taking the built file names from
+  `chrome.runtime.getManifest().content_scripts`.
 - **Test:** `pnpm test`. Parsers are pure functions over `Document` and are
   tested against synthetic fixtures in `tests/fixtures/registry/`; anonymized
   real pages can be dropped into `tests/fixtures/registry/real/`.

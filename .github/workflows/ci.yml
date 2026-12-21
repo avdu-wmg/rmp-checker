@@ -122,7 +122,7 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           echo "AGENT_ZIP=rmp-checker-agent-${version}-${GITHUB_SHA::7}.zip" >> "$GITHUB_ENV"
-          (cd dist && zip -qr "../rmp-checker-agent-${version}-${GITHUB_SHA::7}.zip" .)
+          pnpm package "rmp-checker-agent-${version}-${GITHUB_SHA::7}.zip"
 
       - uses: actions/upload-artifact@v4
         with:

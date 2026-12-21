@@ -1,6 +1,5 @@
 // Binding to a logged-in registry tab and running pipeline steps in it.
 
-import contentScriptPath from "../content/index.ts?script";
 import { RegistryError, TabUnavailableError, type FailureCode } from "../registry/errors";
 import { REGISTRY_ORIGIN, STEP_TIMEOUT_MS } from "../shared/constants";
 import {
@@ -53,14 +52,39 @@ async function ping(tabId: number): Promise<boolean> {
   }
 }
 
+/**
+ * Built content script files for the registry origin, as listed in the
+ * manifest. The bundler renames them (hashes, a loader stub), so the built
+ * manifest is the only reliable source of the paths for executeScript().
+ */
+export function registryContentScriptFiles(manifest: chrome.runtime.Manifest): string[] {
+  const pattern = `${REGISTRY_ORIGIN}/*`;
+  return (manifest.content_scripts ?? [])
+    .filter((script) => script.matches?.includes(pattern))
+    .flatMap((script) => script.js ?? []);
+}
+
+/** Pings until the script answers; the injected loader imports the module asynchronously. */
+async function pingUntilReady(tabId: number, attempts = 10, intervalMs = 200): Promise<boolean> {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (await ping(tabId)) return true;
+    await sleep(intervalMs);
+  }
+  return false;
+}
+
 /** Makes sure our content script is listening in the tab (injects it if not). */
 export async function ensureContentScript(tabId: number): Promise<void> {
   await waitForTabReady(tabId);
   if (await ping(tabId)) return;
 
   // Tabs opened before the extension was installed/reloaded have no script.
-  await chrome.scripting.executeScript({ target: { tabId }, files: [contentScriptPath] });
-  if (!(await ping(tabId))) {
+  const files = registryContentScriptFiles(chrome.runtime.getManifest());
+  if (files.length === 0) {
+    throw new TabUnavailableError("У маніфесті розширення немає скрипту для сторінки реєстру.");
+  }
+  await chrome.scripting.executeScript({ target: { tabId }, files });
+  if (!(await pingUntilReady(tabId))) {
     throw new TabUnavailableError("Не вдалося підключити розширення до сторінки реєстру.");
   }
 }

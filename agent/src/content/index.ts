@@ -18,7 +18,8 @@ import {
 } from "../shared/messages";
 
 declare global {
-  var __RMP_AGENT_CONTENT__: boolean | undefined;
+  /** Set by the instance that registered the message listener. */
+  var __RMP_AGENT_CONTENT__: { alive(): boolean } | undefined;
 }
 
 async function runStep(request: StepRequest): Promise<StepResponse> {
@@ -46,10 +47,12 @@ async function runStep(request: StepRequest): Promise<StepResponse> {
   }
 }
 
-// The script may be injected twice (manifest + executeScript after an
-// extension reload), so register the listener only once.
-if (!globalThis.__RMP_AGENT_CONTENT__) {
-  globalThis.__RMP_AGENT_CONTENT__ = true;
+// The script may be injected twice (manifest + executeScript), so register
+// the listener only once. An instance left over from a previous extension
+// load loses chrome.runtime.id; then this one takes over.
+if (!globalThis.__RMP_AGENT_CONTENT__?.alive()) {
+  const runtime = chrome.runtime;
+  globalThis.__RMP_AGENT_CONTENT__ = { alive: () => Boolean(runtime?.id) };
 
   chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     if (!isAgentMessage(message)) return false;
