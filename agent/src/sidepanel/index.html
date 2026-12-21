@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RMP агент</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <div class="panel-scroll">
+        <!-- Server pairing -->
+        <section class="card" id="pairing-card">
+          <header class="card-heading">
+            <strong>Сервер</strong>
+            <span id="pairing-status" class="pill pill-muted">Не під'єднано</span>
+          </header>
+
+          <form id="pairing-form" class="stack" autocomplete="off">
+            <label class="field">
+              <span>Адреса сервера</span>
+              <input id="server-url" type="url" placeholder="https://checker.example.gov.ua" required />
+            </label>
+            <label class="field">
+              <span>Код під'єднання</span>
+              <input id="pair-code" type="text" inputmode="text" placeholder="напр. 7K3-QF9" required />
+            </label>
+            <label class="field">
+              <span>Назва пристрою</span>
+              <input id="device-name" type="text" placeholder="Chrome · робочий ПК" />
+            </label>
+            <button id="pair-button" class="primary" type="submit">Під'єднати</button>
+            <p class="hint">Код можна отримати на сервері в розділі «Агенти».</p>
+          </form>
+
+          <div id="paired-info" class="stack" hidden>
+            <dl class="kv">
+              <dt>Сервер</dt>
+              <dd id="paired-server"></dd>
+              <dt>Пристрій</dt>
+              <dd id="paired-device"></dd>
+              <dt>ID агента</dt>
+              <dd id="paired-agent-id"></dd>
+            </dl>
+            <button id="unpair-button" class="secondary" type="button">Від'єднати</button>
+          </div>
+        </section>
+
+        <!-- Registry tab binding -->
+        <section class="card">
+          <header class="card-heading">
+            <strong>Вкладка реєстру</strong>
+          </header>
+          <button id="bind-tab-button" class="secondary" type="button">Прив'язати активну вкладку</button>
+          <div id="bound-tab-status" class="bound-tab-status not-bound">Вкладку не прив'язано</div>
+        </section>
+
+        <!-- Agent control -->
+        <section class="card">
+          <header class="card-heading">
+            <strong>Агент</strong>
+            <span id="agent-phase" class="pill pill-muted">Зупинено</span>
+          </header>
+
+          <div class="actions">
+            <button id="start-button" class="primary" type="button" disabled>Запустити</button>
+            <button id="stop-button" class="secondary" type="button" disabled>Зупинити</button>
+          </div>
+
+          <div class="current-task" id="current-task" hidden>
+            <span class="label">Поточне завдання</span>
+            <strong id="current-task-label"></strong>
+            <span id="current-task-step" class="muted"></span>
+          </div>
+
+          <div class="counters">
+            <div><span>Виконано</span><strong id="counter-done">0</strong></div>
+            <div><span>Помилок</span><strong id="counter-failed">0</strong></div>
+            <div><span>Порожніх запитів</span><strong id="counter-empty">0</strong></div>
+          </div>
+
+          <div class="status" id="status-text">Під'єднайте агент до сервера і прив'яжіть вкладку реєстру.</div>
+        </section>
+      </div>
+
+      <section class="log-panel">
+        <header class="log-heading">
+          <strong>Журнал</strong>
+          <button id="clear-log" class="link-button" type="button">Очистити</button>
+        </header>
+        <ol id="log-list" class="log-list">
+          <li class="empty-state">Тут з'являтимуться події агента.</li>
+        </ol>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

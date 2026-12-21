@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.zip
+coverage/
+tests/fixtures/registry/real/*.html
