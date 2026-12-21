@@ -21,7 +21,9 @@ final class XlsxFactory
         $shared = [];
         $rows = [];
         foreach ($cells as $ref => $value) {
-            preg_match('/^([A-Z]+)(\d+)$/', $ref, $m);
+            if (!preg_match('/^([A-Z]+)(\d+)$/', $ref, $m)) {
+                throw new \InvalidArgumentException("Bad cell reference {$ref}.");
+            }
             $style = isset($styles[$ref]) ? \sprintf(' s="%d"', $styles[$ref]) : '';
             if (\is_string($value)) {
                 $index = array_search($value, $shared, true);

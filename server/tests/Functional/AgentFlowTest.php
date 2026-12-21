@@ -13,6 +13,7 @@ use App\Tests\Support\XlsxFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 
 /**
  * Full round trip: operator uploads a file, pairs an agent, the agent claims
@@ -26,7 +27,9 @@ final class AgentFlowTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
-        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        $this->em = $em;
     }
 
     public function testOperatorFileIsProcessedThroughAgent(): void
@@ -149,7 +152,9 @@ final class AgentFlowTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('Завантажити та поставити в чергу')->form();
-        $form['upload_job[file]']->upload(XlsxFactory::typical());
+        $field = $form['upload_job[file]'];
+        self::assertInstanceOf(FileFormField::class, $field);
+        $field->upload(XlsxFactory::typical());
         $this->client->submit($form);
         self::assertResponseRedirects();
 
