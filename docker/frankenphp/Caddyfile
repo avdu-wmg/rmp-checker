@@ -56,6 +56,7 @@
 		# Updates carry information about uploaded files: no anonymous
 		# subscribers, no subscription API. History goes to the default bolt
 		# file in $XDG_DATA_HOME/caddy (/data, writable volume).
+		cookie_name {$MERCURE_COOKIE_NAME:__Secure-mercure_access_token}
 		{$MERCURE_EXTRA_DIRECTIVES}
 	}
 
