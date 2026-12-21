@@ -1,4 +1,6 @@
 {
+    "name": "avdu/rmp-checker-server",
+    "description": "Batch verification of spreadsheets against rmp.mvs.gov.ua registries",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",
