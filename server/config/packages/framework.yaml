@@ -2,6 +2,14 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # TLS ends at the ingress. Without these Symfony takes every request for
+    # plain HTTP from the ingress address: the login CSRF origin check fails,
+    # cookies lose the Secure flag and the audit log records the wrong IP.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
+    # "localhost" is what the Kubernetes probes send as Host.
+    trusted_hosts: ['%env(default::TRUSTED_HOSTS)%', '^localhost$']
+
     # Note that the session will be started ONLY if you read or write from it.
     # Sessions live in PostgreSQL so any app replica can serve any request
     # and restarts do not log users out.
