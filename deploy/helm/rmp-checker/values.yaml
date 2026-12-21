@@ -9,7 +9,7 @@ nameOverride: ""
 fullnameOverride: ""
 
 image:
-  repository: ghcr.io/avdu/rmp-checker/server
+  repository: ghcr.io/avdu-wmg/rmp-checker/server
   # Defaults to .Chart.AppVersion. Prefer pinning a digest in production.
   tag: ""
   digest: ""
