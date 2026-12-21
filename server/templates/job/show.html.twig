@@ -3,7 +3,8 @@
 {% block title %}{{ job.originalFileName }}{% endblock %}
 
 {% block body %}
-    <div {{ turbo_stream_listen(topic) }}></div>
+    {# Private topic: the hub only accepts subscribers holding the cookie issued here. #}
+    {{ turbo_stream_from(topic, true) }}
 
     <div class="page-head">
         <h1>{{ job.originalFileName }}</h1>
