@@ -73,7 +73,13 @@ app.kubernetes.io/component: {{ index . 1 }}
 {{- if eq .Values.mercure.mode "separate" -}}
 {{ printf "http://%s-mercure:%d/.well-known/mercure" (include "rmp-checker.fullname" .) (int .Values.mercure.containerPort) }}
 {{- else -}}
-{{ printf "http://%s:%d/.well-known/mercure" (include "rmp-checker.fullname" .) (int .Values.service.port) }}
+{{- /* Mercure 1.x checks the JWT audience against the request URL, which has no ":80". */ -}}
+{{- $port := int .Values.service.port -}}
+{{- if eq $port 80 -}}
+{{ printf "http://%s/.well-known/mercure" (include "rmp-checker.fullname" .) }}
+{{- else -}}
+{{ printf "http://%s:%d/.well-known/mercure" (include "rmp-checker.fullname" .) $port }}
+{{- end -}}
 {{- end -}}
 {{- end }}
 

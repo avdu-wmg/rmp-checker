@@ -9,6 +9,11 @@
 #   HTTP_PORT=18080 docker compose up -d --wait
 #   B=http://localhost:18080 scripts/e2e-smoke.sh
 #
+# Against a cluster, point the helpers at the pods instead of Compose:
+#   RUN_PHP="kubectl exec -i deploy/rmp-checker --" \
+#   RUN_PSQL="kubectl exec -i deploy/postgres -- psql -U app -d app" \
+#   B=http://localhost:18081 scripts/e2e-smoke.sh
+#
 # Requires: curl, php with server/vendor installed (composer install).
 set -euo pipefail
 
@@ -18,17 +23,19 @@ EMAIL=${E2E_EMAIL:-e2e-admin@example.test}
 PASS=${E2E_PASSWORD:-e2e-only-password-123}
 SECRET=JBSWY3DPEHPK3PXP
 C="docker compose -f $ROOT/compose.yaml"
+RUN_PHP=${RUN_PHP:-$C exec -T php}
+RUN_PSQL=${RUN_PSQL:-$C exec -T database psql -U app -d app}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
-totp() { $C exec -T php php -r "require 'vendor/autoload.php'; echo OTPHP\\TOTP::createFromSecret('$SECRET')->now();"; }
+totp() { $RUN_PHP php -r "require 'vendor/autoload.php'; echo OTPHP\\TOTP::createFromSecret('$SECRET')->now();"; }
 H="Origin: $B"
 
 echo "== account"
-printf '%s\n' "$PASS" | $C exec -T php bin/console app:user:create-admin "$EMAIL" "E2E" >/dev/null 2>&1 || true
-$C exec -T database psql -q -U app -d app -c "UPDATE app_user SET totp_secret='$SECRET' WHERE email='$EMAIL'" >/dev/null
+printf '%s\n' "$PASS" | $RUN_PHP bin/console app:user:create-admin "$EMAIL" "E2E" >/dev/null 2>&1 || true
+$RUN_PSQL -q -c "UPDATE app_user SET totp_secret='$SECRET' WHERE email='$EMAIL'" >/dev/null
 
 echo "== login"
 curl -s -c jar -b jar -o /dev/null "$B/login"
@@ -43,7 +50,8 @@ loc=$(curl -s -c jar -b jar -H "$H" -o /dev/null -w '%{redirect_url}' \
   -F "upload_job[file]=@input.xlsx" -F "upload_job[startRow]=3" -F "upload_job[_token]=csrf-token" "$B/jobs/new")
 J=${loc##*/}
 [ -n "$J" ] || fail "upload did not redirect to a job"
-for _ in $(seq 30); do curl -s -b jar "$B/jobs/$J" | grep -q 'status-queued' && break; sleep 1; done
+wait_for() { for _ in $(seq 90); do curl -s -b jar "$B/jobs/$J" | grep -q "status-$1" && return 0; sleep 1; done; fail "job never reached '$1'"; }
+wait_for queued
 
 echo "== live stream"
 src=$(curl -s -c jar -b jar "$B/jobs/$J" | grep -o '<turbo-mercure-stream-source src="[^"]*"' | sed 's/.*src="//;s/"$//;s/&amp;/\&/g')
@@ -69,7 +77,8 @@ done
 echo "processed rows: $rows"
 
 echo "== result"
-for _ in $(seq 30); do curl -s -b jar "$B/jobs/$J" | grep -q 'status-completed' && break; sleep 1; done
+[ "$rows" -gt 0 ] || fail "agent received no rows"
+wait_for completed
 [ "$(curl -s -b jar -o result.xlsx -w '%{http_code}' "$B/jobs/$J/download")" = 200 ] || fail "download"
 php -r "require '$ROOT/server/vendor/autoload.php'; \$b = App\\Spreadsheet\\Workbook::open('result.xlsx');
   foreach (['Q1' => 'Анкета ЄВГ', 'Q3' => 'Так', 'R3' => 'АЦК-7', 'T3' => 'Так', 'N3' => 'Анкета знайдена в РЗ'] as \$c => \$v) {

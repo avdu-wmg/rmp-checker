@@ -8,7 +8,7 @@ Composer, Node 22+, pnpm.
 ## Run
 
 ```bash
-make up                  # FrankenPHP, worker, PostgreSQL, MinIO, Mailpit
+make up                  # FrankenPHP, worker, PostgreSQL, SeaweedFS (S3), Mailpit
 make migrate
 docker compose exec php bin/console app:user:create-admin admin@example.org "Адміністратор"
 ```

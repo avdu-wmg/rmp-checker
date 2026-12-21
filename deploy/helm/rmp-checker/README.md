@@ -74,8 +74,8 @@ See `templates/secret-example.yaml` for the expected keys.
 | `config.TRUSTED_PROXIES` | RFC 1918 ranges | Set to your pod / ingress network |
 | `config.TRUSTED_HOSTS` | example host | Regex of allowed `Host` headers |
 | `config.MERCURE_JWT_ISSUER` | example URL | `iss` of tokens minted by Symfony; also the hub's trusted issuer |
-| `config.S3_ENDPOINT` | `""` | Empty for AWS, URL for MinIO / other S3-compatible storage |
-| `config.S3_USE_PATH_STYLE_ENDPOINT` | `"0"` | `"1"` for MinIO |
+| `config.S3_ENDPOINT` | `""` | Empty for AWS, URL for other S3-compatible storage (Ceph RGW, SeaweedFS, ...) |
+| `config.S3_USE_PATH_STYLE_ENDPOINT` | `"0"` | `"1"` for most self-hosted S3 implementations |
 | `config.MERCURE_URL` / `config.MERCURE_PUBLIC_URL` | computed | Internal URL of the hub / URL used by browsers and the extension |
 | `secrets.existingSecret` | `""` | **Required.** Secret with the keys below |
 | `secrets.keys` | `APP_SECRET: app-secret`, `DATABASE_URL: database-url`, `MERCURE_JWT_SECRET: mercure-jwt-secret`, `S3_ACCESS_KEY: s3-access-key`, `S3_SECRET_KEY: s3-secret-key` | Map of env var -> key in the Secret |
@@ -190,14 +190,15 @@ The operator creates `rmp-checker-db-app` with a `uri` key. Symfony wants `serve
 so build `database-url` from it (e.g. external-secrets template) and connect to `rmp-checker-db-rw`.
 Narrow the postgres egress rule with `podSelector: {cnpg.io/cluster: rmp-checker-db}`.
 
-### S3 storage: MinIO or a managed bucket
+### S3 storage
 
-Any S3-compatible storage works. For in-cluster storage use the
-[MinIO Operator](https://github.com/minio/operator) (or another S3 implementation) and set:
+Any S3-compatible storage works: a cloud bucket, Ceph RGW (e.g. via Rook),
+SeaweedFS, Garage. MinIO no longer publishes community container images, so
+prefer one of the others for new in-cluster installs. Example for Ceph RGW:
 
 ```yaml
 config:
-  S3_ENDPOINT: http://minio.minio-tenant.svc:80
+  S3_ENDPOINT: http://rook-ceph-rgw-store.rook-ceph.svc:80
   S3_USE_PATH_STYLE_ENDPOINT: "1"
   S3_BUCKET: rmp-checker
 ```
@@ -212,3 +213,13 @@ different lifecycle from the app and should not be removed by `helm uninstall`.
 
 `helm upgrade` runs the migration Job first. The app uses `maxUnavailable: 0`, so write
 migrations that are backward compatible with the previous release.
+
+## Testing the chart locally
+
+`deploy/test/minikube-smoke.sh` deploys the chart into a throwaway minikube
+profile together with PostgreSQL and SeaweedFS (`deploy/test/dependencies.yaml`)
+and runs the end-to-end smoke test against it. Values for that setup are in
+`deploy/test/values-minikube.yaml` (embedded hub, no ingress). For the
+production topology add
+`--set mercure.mode=separate --set app.replicaCount=2 --set mercure.publicUrl=http://localhost:18082/.well-known/mercure`
+and port-forward the hub service to 18082.

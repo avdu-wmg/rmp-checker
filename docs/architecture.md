@@ -9,7 +9,7 @@
 │ Agent extension      │── claim ─▶│   import XLSX, build result,      │
 │ (side panel)         │◀─ task ───│   retention                       │
 │        │             │── facts ─▶│                                   │
-│        ▼             │           │ PostgreSQL   S3 bucket (MinIO)     │
+│        ▼             │           │ PostgreSQL   S3-compatible bucket  │
 │ rmp.mvs.gov.ua tab   │           └───────────────────────────────────┘
 │ (user's own session) │
 └──────────────────────┘
