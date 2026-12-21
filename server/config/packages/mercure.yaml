@@ -3,6 +3,9 @@ mercure:
         default:
             url: '%env(default::MERCURE_URL)%'
             public_url: '%env(default::MERCURE_PUBLIC_URL)%'
+            # The __Secure- prefix needs HTTPS; plain-HTTP dev stacks use a prefix-less name
+            # (must match the hub's cookie_name directive).
+            cookie_name: '%env(MERCURE_COOKIE_NAME)%'
             jwt:
                 secret: '%env(MERCURE_JWT_SECRET)%'
                 publish: '*'

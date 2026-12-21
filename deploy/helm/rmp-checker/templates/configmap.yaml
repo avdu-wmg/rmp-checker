@@ -15,3 +15,6 @@ data:
   {{- if not (hasKey .Values.config "MERCURE_PUBLIC_URL") }}
   MERCURE_PUBLIC_URL: {{ include "rmp-checker.mercurePublicUrl" . | quote }}
   {{- end }}
+  {{- if not (hasKey .Values.config "MERCURE_COOKIE_NAME") }}
+  MERCURE_COOKIE_NAME: {{ .Values.mercure.cookieName | quote }}
+  {{- end }}

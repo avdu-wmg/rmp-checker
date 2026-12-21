@@ -89,7 +89,7 @@ spec:
             - name: MERCURE_TRUSTED_ISSUERS
               value: {{ .Values.config.MERCURE_JWT_ISSUER | quote }}
             - name: MERCURE_EXTRA_DIRECTIVES
-              value: {{ printf "cors_origins %s" (join " " .Values.mercure.corsOrigins) | quote }}
+              value: {{ printf "cors_origins %s\ncookie_name %s" (join " " .Values.mercure.corsOrigins) .Values.mercure.cookieName | quote }}
           # Health endpoints live on the Caddy admin API, which only listens on
           # localhost, hence exec probes.
           startupProbe:

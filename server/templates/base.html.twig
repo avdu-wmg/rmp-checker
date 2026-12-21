@@ -24,7 +24,7 @@
                     {% endif %}
                 </nav>
                 <div class="account">
-                    <span>{{ app.user.fullName }}</span>
+                    <a href="{{ path('app_account') }}">{{ app.user.fullName }}</a>
                     <a href="{{ path('app_logout') }}">Вийти</a>
                 </div>
             </header>

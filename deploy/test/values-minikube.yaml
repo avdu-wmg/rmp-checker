@@ -1,0 +1,39 @@
+# Values for a local test cluster without an ingress controller.
+# The app is reached through `kubectl port-forward svc/rmp-checker 18081:80`.
+image:
+  repository: rmp-checker-php
+  tag: latest
+  pullPolicy: Never
+
+app:
+  replicaCount: 1
+
+# No ingress in the test cluster: the hub runs inside the app pod.
+mercure:
+  mode: embedded
+  publicUrl: http://localhost:18081/.well-known/mercure
+  cookieName: mercure_access_token
+  corsOrigins:
+    - http://localhost:18081
+
+ingress:
+  enabled: false
+
+pdb:
+  enabled: false
+
+# minikube's default CNI does not enforce policies.
+networkPolicy:
+  enabled: false
+
+secrets:
+  existingSecret: rmp-checker-test
+
+config:
+  DEFAULT_URI: http://localhost:18081
+  APP_DOMAIN: localhost
+  TRUSTED_HOSTS: '^localhost$'
+  MERCURE_JWT_ISSUER: http://localhost:18081
+  S3_ENDPOINT: http://s3:9000
+  S3_REGION: us-east-1
+  S3_USE_PATH_STYLE_ENDPOINT: "1"

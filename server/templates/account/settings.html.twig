@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Налаштування{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Налаштування</h1>
+        {{ form_start(form, {attr: {class: 'stack'}}) }}
+            {{ form_row(form.agentDelayMs) }}
+            <button class="primary" type="submit">Зберегти</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

@@ -15,12 +15,14 @@ x-app-env: &app-env
   MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-http://localhost:8080/.well-known/mercure}
   MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-dev-only-mercure-secret-at-least-256-bits-long!!}
   MERCURE_JWT_ISSUER: ${MERCURE_JWT_ISSUER:-http://localhost:8080}
-  S3_ENDPOINT: http://minio:9000
+  S3_ENDPOINT: http://s3:9000
   S3_REGION: ${S3_REGION:-us-east-1}
   S3_BUCKET: ${S3_BUCKET:-rmp-checker}
-  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-rmp-checker}
-  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-rmp-checker}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-dev-only-s3-secret}
   S3_USE_PATH_STYLE_ENDPOINT: "1"
+  # Plain HTTP locally: the __Secure- cookie prefix would be rejected by browsers.
+  MERCURE_COOKIE_NAME: mercure_access_token
   TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
 services:
@@ -49,7 +51,7 @@ services:
     depends_on:
       database:
         condition: service_healthy
-      minio-init:
+      s3-init:
         condition: service_completed_successfully
 
   worker:
@@ -94,39 +96,40 @@ services:
     volumes:
       - database_data:/var/lib/postgresql/data:rw
 
-  minio:
-    image: minio/minio:${MINIO_TAG:-latest}
+  # S3-compatible object store for development (SeaweedFS). Production uses
+  # the cluster's own S3 (Ceph RGW, cloud S3, ...). Credentials are enforced
+  # so a wrong key fails here the same way it would in production.
+  s3:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_TAG:-4.59}
     restart: unless-stopped
-    command: server /data --console-address :9001
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rmp-checker}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
+    command: >-
+      server -dir=/data -ip=s3 -ip.bind=0.0.0.0
+      -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
+    configs:
+      - source: s3_identities
+        target: /etc/seaweedfs/s3.json
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9000/healthz"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
     volumes:
-      - minio_data:/data
+      - s3_data:/data
 
-  # One-shot job: creates the bucket and makes sure it is private.
-  minio-init:
-    image: minio/mc:${MINIO_MC_TAG:-latest}
+  # One-shot job: creates the bucket.
+  s3-init:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_TAG:-4.59}
     restart: "no"
     depends_on:
-      minio:
+      s3:
         condition: service_healthy
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rmp-checker}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
       S3_BUCKET: ${S3_BUCKET:-rmp-checker}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         set -e
-        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
-        mc mb --ignore-existing "local/$$S3_BUCKET"
-        mc anonymous set none "local/$$S3_BUCKET"
+        echo "s3.bucket.create -name $$S3_BUCKET" | weed shell -master=s3:9333
         echo "bucket $$S3_BUCKET is ready"
 
   mailpit:
@@ -140,4 +143,9 @@ volumes:
   caddy_data:
   caddy_config:
   database_data:
-  minio_data:
+  s3_data:
+
+configs:
+  s3_identities:
+    content: |
+      {"identities": [{"name": "app", "credentials": [{"accessKey": "${S3_ACCESS_KEY:-rmp-checker}", "secretKey": "${S3_SECRET_KEY:-dev-only-s3-secret}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}

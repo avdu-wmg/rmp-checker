@@ -2,127 +2,292 @@
   "$schema": "https://json-schema.org/draft-07/schema#",
   "title": "rmp-checker values",
   "type": "object",
-  "required": ["image", "secrets", "app", "mercure", "config"],
+  "required": [
+    "image",
+    "secrets",
+    "app",
+    "mercure",
+    "config"
+  ],
   "definitions": {
     "resources": {
       "type": "object",
       "properties": {
-        "requests": { "type": "object" },
-        "limits": { "type": "object" }
+        "requests": {
+          "type": "object"
+        },
+        "limits": {
+          "type": "object"
+        }
       },
       "additionalProperties": false
     },
     "envMap": {
       "type": "object",
-      "additionalProperties": { "type": "string", "minLength": 1 },
-      "propertyNames": { "pattern": "^[A-Z_][A-Z0-9_]*$" }
-    },
-    "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
-  },
-  "properties": {
-    "nameOverride": { "type": "string" },
-    "fullnameOverride": { "type": "string" },
-    "image": {
-      "type": "object",
-      "required": ["repository"],
-      "properties": {
-        "repository": { "type": "string", "minLength": 1 },
-        "tag": { "type": "string" },
-        "digest": { "type": "string", "pattern": "^(sha256:[a-f0-9]{64})?$" },
-        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "propertyNames": {
+        "pattern": "^[A-Z_][A-Z0-9_]*$"
       }
     },
-    "imagePullSecrets": { "type": "array" },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    }
+  },
+  "properties": {
+    "nameOverride": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "repository"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(sha256:[a-f0-9]{64})?$"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array"
+    },
     "serviceAccount": {
       "type": "object",
       "properties": {
-        "create": { "type": "boolean" },
-        "name": { "type": "string" },
-        "annotations": { "type": "object" },
-        "automountServiceAccountToken": { "type": "boolean" }
+        "create": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "annotations": {
+          "type": "object"
+        },
+        "automountServiceAccountToken": {
+          "type": "boolean"
+        }
       }
     },
     "podSecurityContext": {
       "type": "object",
       "properties": {
-        "runAsNonRoot": { "const": true, "description": "The app must never run as root." }
+        "runAsNonRoot": {
+          "const": true,
+          "description": "The app must never run as root."
+        }
       }
     },
     "containerSecurityContext": {
       "type": "object",
       "properties": {
-        "allowPrivilegeEscalation": { "type": "boolean" },
-        "readOnlyRootFilesystem": { "type": "boolean" },
-        "privileged": { "const": false }
+        "allowPrivilegeEscalation": {
+          "type": "boolean"
+        },
+        "readOnlyRootFilesystem": {
+          "type": "boolean"
+        },
+        "privileged": {
+          "const": false
+        }
       }
     },
     "scratch": {
       "type": "object",
       "properties": {
-        "tmpSizeLimit": { "type": "string" },
-        "varSizeLimit": { "type": "string" }
+        "tmpSizeLimit": {
+          "type": "string"
+        },
+        "varSizeLimit": {
+          "type": "string"
+        }
       }
     },
     "config": {
       "type": "object",
-      "required": ["APP_ENV", "MERCURE_JWT_ISSUER", "S3_BUCKET"],
-      "propertyNames": { "pattern": "^[A-Z_][A-Z0-9_]*$" },
+      "required": [
+        "APP_ENV",
+        "MERCURE_JWT_ISSUER",
+        "S3_BUCKET"
+      ],
+      "propertyNames": {
+        "pattern": "^[A-Z_][A-Z0-9_]*$"
+      },
       "not": {
         "anyOf": [
-          { "required": ["APP_SECRET"] },
-          { "required": ["DATABASE_URL"] },
-          { "required": ["MERCURE_JWT_SECRET"] },
-          { "required": ["S3_ACCESS_KEY"] },
-          { "required": ["S3_SECRET_KEY"] },
-          { "required": ["MAILER_DSN"] }
+          {
+            "required": [
+              "APP_SECRET"
+            ]
+          },
+          {
+            "required": [
+              "DATABASE_URL"
+            ]
+          },
+          {
+            "required": [
+              "MERCURE_JWT_SECRET"
+            ]
+          },
+          {
+            "required": [
+              "S3_ACCESS_KEY"
+            ]
+          },
+          {
+            "required": [
+              "S3_SECRET_KEY"
+            ]
+          },
+          {
+            "required": [
+              "MAILER_DSN"
+            ]
+          }
         ]
       },
       "description": "Plain configuration. Secret values are rejected here; use secrets.existingSecret.",
       "properties": {
-        "APP_ENV": { "enum": ["prod", "staging"] },
-        "APP_DEBUG": { "enum": ["0", "false"] }
+        "APP_ENV": {
+          "enum": [
+            "prod",
+            "staging"
+          ]
+        },
+        "APP_DEBUG": {
+          "enum": [
+            "0",
+            "false"
+          ]
+        }
       }
     },
     "secrets": {
       "type": "object",
-      "required": ["existingSecret", "keys"],
+      "required": [
+        "existingSecret",
+        "keys"
+      ],
       "properties": {
-        "existingSecret": { "type": "string" },
-        "keys": {
-          "allOf": [{ "$ref": "#/definitions/envMap" }],
-          "required": ["APP_SECRET", "DATABASE_URL", "MERCURE_JWT_SECRET"]
+        "existingSecret": {
+          "type": "string"
         },
-        "optionalKeys": { "$ref": "#/definitions/envMap" }
+        "keys": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/envMap"
+            }
+          ],
+          "required": [
+            "APP_SECRET",
+            "DATABASE_URL",
+            "MERCURE_JWT_SECRET"
+          ]
+        },
+        "optionalKeys": {
+          "$ref": "#/definitions/envMap"
+        }
       }
     },
-    "extraEnv": { "type": "array" },
-    "extraEnvFrom": { "type": "array" },
+    "extraEnv": {
+      "type": "array"
+    },
+    "extraEnvFrom": {
+      "type": "array"
+    },
     "app": {
       "type": "object",
       "properties": {
-        "replicaCount": { "type": "integer", "minimum": 0 },
-        "containerPort": { "$ref": "#/definitions/port" },
-        "resources": { "$ref": "#/definitions/resources" },
-        "frankenphpWorkers": { "type": ["string", "integer"] },
-        "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 }
+        "replicaCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "containerPort": {
+          "$ref": "#/definitions/port"
+        },
+        "resources": {
+          "$ref": "#/definitions/resources"
+        },
+        "frankenphpWorkers": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        },
+        "terminationGracePeriodSeconds": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "worker": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "replicaCount": { "type": "integer", "minimum": 0 },
-        "transports": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-        "timeLimit": { "type": "integer", "minimum": 60 },
-        "memoryLimit": { "type": "string", "pattern": "^[0-9]+[KMG]?$" },
-        "extraArgs": { "type": "array", "items": { "type": "string" } },
-        "resources": { "$ref": "#/definitions/resources" }
+        "enabled": {
+          "type": "boolean"
+        },
+        "replicaCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "timeLimit": {
+          "type": "integer",
+          "minimum": 60
+        },
+        "memoryLimit": {
+          "type": "string",
+          "pattern": "^[0-9]+[KMG]?$"
+        },
+        "extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resources": {
+          "$ref": "#/definitions/resources"
+        }
       }
     },
     "mercure": {
       "type": "object",
       "properties": {
-        "mode": { "enum": ["separate", "embedded"] },
+        "mode": {
+          "enum": [
+            "separate",
+            "embedded"
+          ]
+        },
         "replicas": {
           "const": 1,
           "description": "The free Mercure hub is single-instance."
@@ -130,33 +295,79 @@
         "image": {
           "type": "object",
           "properties": {
-            "repository": { "type": "string" },
-            "tag": { "type": "string", "minLength": 1 },
-            "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+            "repository": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pullPolicy": {
+              "enum": [
+                "Always",
+                "IfNotPresent",
+                "Never"
+              ]
+            }
           }
         },
-        "containerPort": { "$ref": "#/definitions/port" },
-        "publicUrl": { "type": "string" },
-        "corsOrigins": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "containerPort": {
+          "$ref": "#/definitions/port"
+        },
+        "publicUrl": {
+          "type": "string"
+        },
+        "corsOrigins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
         "persistence": {
           "type": "object",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "size": { "type": "string" },
-            "storageClass": { "type": "string" }
+            "enabled": {
+              "type": "boolean"
+            },
+            "size": {
+              "type": "string"
+            },
+            "storageClass": {
+              "type": "string"
+            }
           }
         },
-        "resources": { "$ref": "#/definitions/resources" }
+        "resources": {
+          "$ref": "#/definitions/resources"
+        },
+        "cookieName": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "migrations": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "backoffLimit": { "type": "integer", "minimum": 0 },
-        "activeDeadlineSeconds": { "type": "integer", "minimum": 30 },
-        "dbWaitTimeout": { "type": "integer", "minimum": 0 },
-        "resources": { "$ref": "#/definitions/resources" }
+        "enabled": {
+          "type": "boolean"
+        },
+        "backoffLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "dbWaitTimeout": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resources": {
+          "$ref": "#/definitions/resources"
+        }
       }
     },
     "retention": {
@@ -165,12 +376,33 @@
         "cronJob": {
           "type": "object",
           "properties": {
-            "enabled": { "type": "boolean" },
-            "schedule": { "type": "string", "minLength": 9 },
-            "timeZone": { "type": "string" },
-            "command": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-            "concurrencyPolicy": { "enum": ["Allow", "Forbid", "Replace"] },
-            "resources": { "$ref": "#/definitions/resources" }
+            "enabled": {
+              "type": "boolean"
+            },
+            "schedule": {
+              "type": "string",
+              "minLength": 9
+            },
+            "timeZone": {
+              "type": "string"
+            },
+            "command": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "concurrencyPolicy": {
+              "enum": [
+                "Allow",
+                "Forbid",
+                "Replace"
+              ]
+            },
+            "resources": {
+              "$ref": "#/definitions/resources"
+            }
           }
         }
       }
@@ -178,33 +410,66 @@
     "service": {
       "type": "object",
       "properties": {
-        "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
-        "port": { "$ref": "#/definitions/port" }
+        "type": {
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "$ref": "#/definitions/port"
+        }
       }
     },
     "ingress": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "className": { "type": "string" },
-        "annotations": { "type": "object" },
-        "mercureAnnotations": { "type": "object" },
+        "enabled": {
+          "type": "boolean"
+        },
+        "className": {
+          "type": "string"
+        },
+        "annotations": {
+          "type": "object"
+        },
+        "mercureAnnotations": {
+          "type": "object"
+        },
         "hosts": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["host"],
-            "properties": { "host": { "type": "string", "minLength": 1 } }
+            "required": [
+              "host"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         },
         "tls": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["secretName", "hosts"],
+            "required": [
+              "secretName",
+              "hosts"
+            ],
             "properties": {
-              "secretName": { "type": "string" },
-              "hosts": { "type": "array", "items": { "type": "string" } }
+              "secretName": {
+                "type": "string"
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
@@ -213,35 +478,76 @@
     "autoscaling": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "minReplicas": { "type": "integer", "minimum": 1 },
-        "maxReplicas": { "type": "integer", "minimum": 1 },
-        "targetCPUUtilizationPercentage": { "type": ["integer", "string"] },
-        "targetMemoryUtilizationPercentage": { "type": ["integer", "string"] }
+        "enabled": {
+          "type": "boolean"
+        },
+        "minReplicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "targetCPUUtilizationPercentage": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "targetMemoryUtilizationPercentage": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        }
       }
     },
     "pdb": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "minAvailable": { "type": ["integer", "string"] }
+        "enabled": {
+          "type": "boolean"
+        },
+        "minAvailable": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        }
       }
     },
     "networkPolicy": {
       "type": "object",
       "properties": {
-        "enabled": { "type": "boolean" },
-        "ingressFrom": { "type": "array" },
-        "dns": { "type": "object" },
+        "enabled": {
+          "type": "boolean"
+        },
+        "ingressFrom": {
+          "type": "array"
+        },
+        "dns": {
+          "type": "object"
+        },
         "egress": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["name", "ports"],
+            "required": [
+              "name",
+              "ports"
+            ],
             "properties": {
-              "name": { "type": "string" },
-              "to": { "type": "array" },
-              "ports": { "type": "array", "minItems": 1 }
+              "name": {
+                "type": "string"
+              },
+              "to": {
+                "type": "array"
+              },
+              "ports": {
+                "type": "array",
+                "minItems": 1
+              }
             }
           }
         }

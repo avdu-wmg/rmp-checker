@@ -8,7 +8,7 @@ Composer, Node 22+, pnpm.
 ## Run
 
 ```bash
-make up                  # FrankenPHP, worker, PostgreSQL, MinIO, Mailpit
+make up                  # FrankenPHP, worker, PostgreSQL, SeaweedFS (S3), Mailpit
 make migrate
 docker compose exec php bin/console app:user:create-admin admin@example.org "Адміністратор"
 ```
@@ -31,6 +31,16 @@ pnpm test
 make test                # phpunit + vitest
 make lint                # php-cs-fixer, phpstan (level 8), eslint, tsc
 ```
+
+## End-to-end smoke test
+
+With the stack running (`make up`), `make e2e` logs in through the real login
+and TOTP forms, uploads a generated spreadsheet, plays the role of an agent
+over the API, downloads the result and checks the live Mercure stream.
+It creates a throwaway admin `e2e-admin@example.test`; never run it against
+production.
+
+If port 8080 is taken: `HTTP_PORT=18080 MERCURE_PUBLIC_URL=http://localhost:18080/.well-known/mercure MERCURE_JWT_ISSUER=http://localhost:18080 make up e2e`.
 
 ## Registry fixtures
 

@@ -1,0 +1,134 @@
+# Throwaway PostgreSQL and an S3 store for local test clusters (minikube, kind).
+# No persistence, development credentials. Never use in production:
+# use CloudNativePG / a managed database and a real object store instead.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rmp-checker-test
+type: Opaque
+stringData:
+  app-secret: test-only-app-secret-0123456789abcdef
+  database-url: postgresql://app:app@postgres:5432/app?serverVersion=17&charset=utf8
+  mercure-jwt-secret: test-only-mercure-secret-at-least-256-bits-long!!
+  s3-access-key: rmp-checker
+  s3-secret-key: test-only-s3-secret
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - { name: POSTGRES_USER, value: app }
+            - { name: POSTGRES_PASSWORD, value: app }
+            - { name: POSTGRES_DB, value: app }
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "app", "-d", "app"]
+            periodSeconds: 3
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - { name: data, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: { app: postgres }
+  ports:
+    - port: 5432
+---
+# S3-compatible store (SeaweedFS) with credentials enforced.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: s3-identities
+type: Opaque
+stringData:
+  s3.json: |
+    {"identities": [{"name": "app", "credentials": [{"accessKey": "rmp-checker", "secretKey": "test-only-s3-secret"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: s3 }
+  template:
+    metadata:
+      labels: { app: s3 }
+    spec:
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.59
+          args:
+            - server
+            - -dir=/data
+            - -ip=s3
+            - -ip.bind=0.0.0.0
+            - -s3
+            - -s3.port=9000
+            - -s3.config=/etc/seaweedfs/s3.json
+          ports:
+            - { name: s3, containerPort: 9000 }
+            - { name: master, containerPort: 9333 }
+            - { name: master-grpc, containerPort: 19333 }
+            - { name: volume, containerPort: 8080 }
+            - { name: volume-grpc, containerPort: 18080 }
+            - { name: filer, containerPort: 8888 }
+            - { name: filer-grpc, containerPort: 18888 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 9000 }
+            periodSeconds: 3
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: identities, mountPath: /etc/seaweedfs }
+      volumes:
+        - { name: data, emptyDir: {} }
+        - { name: identities, secret: { secretName: s3-identities } }
+---
+# "-ip=s3" makes SeaweedFS advertise this service name to its own components.
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3
+spec:
+  selector: { app: s3 }
+  ports:
+    - { name: s3, port: 9000 }
+    - { name: master, port: 9333 }
+    - { name: master-grpc, port: 19333 }
+    - { name: volume, port: 8080 }
+    - { name: volume-grpc, port: 18080 }
+    - { name: filer, port: 8888 }
+    - { name: filer-grpc, port: 18888 }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s3-create-bucket
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: create-bucket
+          image: chrislusf/seaweedfs:4.59
+          command: ["sh", "-c", "echo 's3.bucket.create -name rmp-checker' | weed shell -master=s3:9333"]
