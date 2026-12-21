@@ -1,0 +1,147 @@
+{{- /*
+Dedicated Mercure hub (mercure.mode=separate).
+
+The open-source hub keeps subscriptions and history in-process, so it cannot
+be scaled horizontally: replicas is pinned to 1 and the Recreate strategy
+avoids two hubs running side by side during a rollout. With
+mercure.mode=embedded the hub built into FrankenPHP in the app pod is used
+instead and this Deployment is not rendered.
+*/ -}}
+{{- if eq .Values.mercure.mode "separate" }}
+{{- if ne (int .Values.mercure.replicas) 1 }}
+{{- fail "mercure.replicas must be 1: the free Mercure hub does not support running more than one instance" }}
+{{- end }}
+{{- if .Values.mercure.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-mercure
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "mercure") | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with .Values.mercure.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.mercure.persistence.size }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-mercure
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "mercure") | nindent 4 }}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "rmp-checker.componentSelectorLabels" (list . "mercure") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "rmp-checker.componentSelectorLabels" (list . "mercure") | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "rmp-checker.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: mercure
+          image: "{{ .Values.mercure.image.repository }}:{{ .Values.mercure.image.tag }}"
+          imagePullPolicy: {{ .Values.mercure.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.mercure.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.mercure.containerPort }}
+              protocol: TCP
+          env:
+            - name: SERVER_NAME
+              value: {{ printf ":%d" (int .Values.mercure.containerPort) | quote }}
+            - name: XDG_DATA_HOME
+              value: /data
+            - name: XDG_CONFIG_HOME
+              value: /config
+            - name: MERCURE_PUBLISHER_JWT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rmp-checker.secretName" . }}
+                  key: {{ .Values.secrets.keys.MERCURE_JWT_SECRET }}
+            - name: MERCURE_SUBSCRIBER_JWT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rmp-checker.secretName" . }}
+                  key: {{ .Values.secrets.keys.MERCURE_JWT_SECRET }}
+            - name: MERCURE_TRUSTED_ISSUERS
+              value: {{ .Values.config.MERCURE_JWT_ISSUER | quote }}
+            - name: MERCURE_EXTRA_DIRECTIVES
+              value: {{ printf "cors_origins %s" (join " " .Values.mercure.corsOrigins) | quote }}
+          # Health endpoints live on the Caddy admin API, which only listens on
+          # localhost, hence exec probes.
+          startupProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/mercure/health/ready"]
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/mercure/health/live"]
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/mercure/health/ready"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.mercure.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          {{- if .Values.mercure.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "rmp-checker.fullname" . }}-mercure
+          {{- else }}
+          emptyDir:
+            sizeLimit: 256Mi
+          {{- end }}
+        - name: config
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+      {{- with .Values.mercure.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mercure.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.mercure.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

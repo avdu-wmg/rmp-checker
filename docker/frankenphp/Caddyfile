@@ -1,0 +1,103 @@
+# FrankenPHP / Caddy configuration for rmp-checker.
+#
+# TLS is terminated by the ingress (k8s) or not used at all (local dev on
+# http://localhost:8080), so the site listens on plain HTTP by default.
+# Everything tunable comes from environment variables.
+{
+	skip_install_trust
+	{$CADDY_GLOBAL_OPTIONS}
+
+	servers {
+		# Requests come through the ingress controller; trust private ranges
+		# for X-Forwarded-* (Symfony still needs TRUSTED_PROXIES as well).
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:private_ranges}
+		client_ip_headers X-Forwarded-For X-Real-IP
+	}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$CADDY_EXTRA_CONFIG}
+
+{$SERVER_NAME::8080} {
+	log {
+		{$CADDY_SERVER_LOG_OPTIONS}
+		# Never write tokens or session cookies to the access log.
+		format filter {
+			request>uri query {
+				replace authorization REDACTED
+			}
+			request>headers>Authorization delete
+			request>headers>Cookie delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+
+	root /app/public
+	encode zstd br gzip
+
+	request_body {
+		max_size {$CADDY_MAX_BODY_SIZE:25MB}
+	}
+
+	mercure {
+		name default
+		# Tokens are minted by Symfony (MERCURE_JWT_SECRET / MERCURE_JWT_ISSUER).
+		issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
+			publisher {
+				jwt {env.MERCURE_PUBLISHER_JWT_KEY} {env.MERCURE_PUBLISHER_JWT_ALG}
+			}
+			subscriber {
+				jwt {env.MERCURE_SUBSCRIBER_JWT_KEY} {env.MERCURE_SUBSCRIBER_JWT_ALG}
+			}
+		}
+		# Updates carry information about uploaded files: no anonymous
+		# subscribers, no subscription API. History goes to the default bolt
+		# file in $XDG_DATA_HOME/caddy (/data, writable volume).
+		{$MERCURE_EXTRA_DIRECTIVES}
+	}
+
+	header {
+		-Server
+		-X-Powered-By
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+		# Baseline only; the application may send a stricter policy, which wins.
+		?Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	}
+
+	# Compiled assets are fingerprinted, cache them hard.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	{$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+	@phpRoute {
+		not path /.well-known/mercure*
+		not file {path}
+	}
+	rewrite @phpRoute index.php
+
+	@frontController path index.php
+	php @frontController {
+		{$FRANKENPHP_SITE_CONFIG}
+
+		worker {
+			file ./public/index.php
+			# Symfony 7.3 needs runtime/frankenphp-symfony for worker mode.
+			env APP_RUNTIME {$APP_RUNTIME:Runtime\FrankenPhpSymfony\Runtime}
+			{$FRANKENPHP_WORKER_CONFIG}
+		}
+	}
+
+	file_server {
+		hide *.php
+	}
+}

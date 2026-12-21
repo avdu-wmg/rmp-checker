@@ -1,0 +1,31 @@
+rmp-checker {{ .Chart.AppVersion }} has been deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+{{- if .Values.ingress.enabled }}
+
+Application:  https://{{ (index .Values.ingress.hosts 0).host }}/
+Mercure hub:  {{ include "rmp-checker.mercurePublicUrl" . }}
+{{- else }}
+
+Ingress is disabled. To reach the app locally:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "rmp-checker.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}
+
+Mercure mode: {{ .Values.mercure.mode }}
+{{- if eq .Values.mercure.mode "separate" }}
+  A single dunglas/mercure pod serves /.well-known/mercure. The free hub cannot
+  be clustered, so it stays at one replica; the app itself can be scaled.
+{{- else }}
+  The hub runs inside the app pod; keep app.replicaCount=1.
+{{- end }}
+
+Workers: {{ if .Values.worker.enabled }}{{ .Values.worker.replicaCount }} replica(s) consuming {{ join ", " .Values.worker.transports }}{{ else }}disabled{{ end }}
+Retention CronJob: {{ if .Values.retention.cronJob.enabled }}enabled ({{ .Values.retention.cronJob.schedule }}){{ else }}disabled (handled by the scheduler transport){{ end }}
+
+Useful commands:
+
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "rmp-checker.fullname" . }}-worker -f
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "rmp-checker.fullname" . }} -- php bin/console messenger:stats
+
+Secrets are read from Secret "{{ .Values.secrets.existingSecret }}"; rotate them there and restart the deployments.

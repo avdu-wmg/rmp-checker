@@ -1,0 +1,203 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: "8.4"
+  NODE_VERSION: "22"
+  IMAGE_NAME: ghcr.io/${{ github.repository }}/server
+
+jobs:
+  server:
+    name: Server (PHP)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app?serverVersion=17&charset=utf8
+      MESSENGER_TRANSPORT_DSN: in-memory://
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_pgsql, intl, zip, apcu
+          ini-values: apc.enable_cli=1, memory_limit=-1
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer cache dir
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('server/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-publish
+
+      - name: Coding standards
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff --show-progress=none
+        env:
+          PHP_CS_FIXER_IGNORE_ENV: "1"
+
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --no-progress --error-format=github
+
+      - name: Lint container and Twig
+        run: |
+          bin/console lint:container
+          bin/console lint:twig templates
+          bin/console lint:yaml config --parse-tags
+
+      - name: Prepare test database
+        run: |
+          bin/console doctrine:database:create --if-not-exists --no-interaction
+          bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+          bin/console doctrine:schema:validate
+
+      - name: Tests
+        run: bin/phpunit
+
+  agent:
+    name: Agent (Chrome extension)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: agent/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: agent/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Package extension
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "AGENT_ZIP=rmp-checker-agent-${version}-${GITHUB_SHA::7}.zip" >> "$GITHUB_ENV"
+          (cd dist && zip -qr "../rmp-checker-agent-${version}-${GITHUB_SHA::7}.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-extension
+          path: agent/${{ env.AGENT_ZIP }}
+          if-no-files-found: error
+          retention-days: 14
+
+  helm:
+    name: Helm chart
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Lint
+        run: helm lint deploy/helm/rmp-checker --strict --set secrets.existingSecret=ci
+
+      - name: Template (default and embedded Mercure)
+        run: |
+          helm template ci deploy/helm/rmp-checker \
+            --set secrets.existingSecret=ci > /tmp/default.yaml
+          helm template ci deploy/helm/rmp-checker \
+            --set secrets.existingSecret=ci \
+            --set mercure.mode=embedded \
+            --set app.replicaCount=1 \
+            --set retention.cronJob.enabled=true \
+            --set 'worker.transports={async}' > /tmp/embedded.yaml
+
+      - name: Validate manifests
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz \
+            | tar -xz -C /usr/local/bin kubeconform
+          kubeconform -strict -summary -kubernetes-version 1.30.0 /tmp/default.yaml /tmp/embedded.yaml
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    needs: [server]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,format=short
+
+      - name: Build (and push on main)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/frankenphp/Dockerfile
+          target: prod
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,69 @@
+{{- /*
+Runs Doctrine migrations before the new release is rolled out.
+
+It is a hook, so it runs before the chart's ConfigMap/ServiceAccount exist on
+first install: config is passed inline and the namespace's default service
+account is used (without a token). The database must already be reachable;
+the entrypoint waits up to migrations.dbWaitTimeout seconds for it.
+*/ -}}
+{{- if .Values.migrations.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-migrate-{{ .Release.Revision }}
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "migrate") | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "rmp-checker.componentSelectorLabels" (list . "migrate") | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "rmp-checker.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - php
+            - bin/console
+            - doctrine:migrations:migrate
+            - --no-interaction
+            - --all-or-nothing
+            - --allow-no-migration
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: RUN_MIGRATIONS
+              value: "0"
+            - name: WAIT_FOR_DB
+              value: "1"
+            - name: DB_WAIT_TIMEOUT
+              value: {{ .Values.migrations.dbWaitTimeout | quote }}
+            {{- include "rmp-checker.configEnv" . | trim | nindent 12 }}
+            {{- include "rmp-checker.secretEnv" . | trim | nindent 12 }}
+          resources:
+            {{- toYaml .Values.migrations.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "rmp-checker.scratchMounts" . | nindent 12 }}
+      volumes:
+        {{- include "rmp-checker.scratchVolumes" . | nindent 8 }}
+{{- end }}

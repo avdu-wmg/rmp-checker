@@ -1,0 +1,342 @@
+# Default values for rmp-checker.
+#
+# The application processes personal data. Defaults are deliberately strict:
+# non-root, read-only root filesystem, no service account token, network
+# policies on. Secrets are never put in values; reference a Secret you create
+# yourself (sealed-secrets, external-secrets, SOPS, ...) via secrets.existingSecret.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/avdu/rmp-checker/server
+  # Defaults to .Chart.AppVersion. Prefer pinning a digest in production.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  # The app never talks to the Kubernetes API.
+  automountServiceAccountToken: false
+
+commonLabels: {}
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  privileged: false
+  capabilities:
+    drop: ["ALL"]
+
+# Size limits for the emptyDir volumes mounted into the app/worker/job pods
+# (the root filesystem is read-only).
+scratch:
+  tmpSizeLimit: 256Mi
+  varSizeLimit: 512Mi
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+# Non-secret environment, rendered into a ConfigMap. MERCURE_URL and
+# MERCURE_PUBLIC_URL are computed from the mercure/ingress settings unless set here.
+config:
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  DEFAULT_URI: https://rmp-checker.example.org
+  # Pod network of your cluster / ingress controller.
+  TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+  TRUSTED_HOSTS: '^rmp-checker\.example\.org$'
+  MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+  MERCURE_JWT_ISSUER: https://rmp-checker.example.org
+  S3_ENDPOINT: ""
+  S3_REGION: eu-central-1
+  S3_BUCKET: rmp-checker
+  S3_USE_PATH_STYLE_ENDPOINT: "0"
+  LOG_LEVEL: info
+
+# Secret values are read from a pre-existing Secret.
+secrets:
+  # Name of the Secret holding the keys below. Required.
+  existingSecret: ""
+  # ENV_VAR_NAME: key-in-secret
+  keys:
+    APP_SECRET: app-secret
+    DATABASE_URL: database-url
+    MERCURE_JWT_SECRET: mercure-jwt-secret
+    S3_ACCESS_KEY: s3-access-key
+    S3_SECRET_KEY: s3-secret-key
+  # Same, but the pod still starts when the key is missing.
+  optionalKeys:
+    MAILER_DSN: mailer-dsn
+
+# Extra plain env vars for app, worker and jobs.
+extraEnv: []
+#  - name: FOO
+#    value: bar
+extraEnvFrom: []
+
+# ---------------------------------------------------------------------------
+# Web application (FrankenPHP, worker mode)
+# ---------------------------------------------------------------------------
+app:
+  replicaCount: 2
+  containerPort: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  # Number of FrankenPHP worker threads; empty = FrankenPHP default (2 x CPU).
+  frankenphpWorkers: ""
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 4
+  readinessProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  startupProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 30
+  terminationGracePeriodSeconds: 30
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  priorityClassName: ""
+
+# ---------------------------------------------------------------------------
+# Messenger workers
+# ---------------------------------------------------------------------------
+worker:
+  enabled: true
+  replicaCount: 1
+  # Transports consumed by the worker. scheduler_retention is the Symfony
+  # Scheduler transport for the retention schedule. If you use
+  # retention.cronJob instead, remove it from this list.
+  transports:
+    - async
+    - scheduler_retention
+  timeLimit: 3600
+  memoryLimit: 256M
+  extraArgs: []
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  terminationGracePeriodSeconds: 60
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ---------------------------------------------------------------------------
+# Mercure
+# ---------------------------------------------------------------------------
+# The open-source ("free") Mercure hub cannot be clustered: it must run as a
+# single instance. Two ways to run it:
+#
+#   mode: separate  - a dedicated single-replica Deployment (dunglas/mercure).
+#                     The ingress routes /.well-known/mercure to it, so the app
+#                     can be scaled freely. Recommended.
+#   mode: embedded  - the hub built into FrankenPHP in the app pod. Only valid
+#                     with app.replicaCount=1 and autoscaling disabled, otherwise
+#                     updates published on one pod never reach subscribers
+#                     connected to another one.
+#
+# For HA use the commercial Mercure.rocks hub and point MERCURE_URL at it.
+mercure:
+  mode: separate
+  # Always 1 with the free hub; kept as a value only to make that explicit.
+  replicas: 1
+  image:
+    repository: dunglas/mercure
+    tag: v1.1.9
+    pullPolicy: IfNotPresent
+  containerPort: 3000
+  # Public URL used by browsers/extension. Default: https://<first ingress host>/.well-known/mercure
+  publicUrl: ""
+  # Allowed CORS origins for subscribers, e.g. the extension origin.
+  corsOrigins:
+    - https://rmp-checker.example.org
+    # - chrome-extension://<extension-id>
+  # Event history in the default bolt DB (/data/caddy/mercure.db). emptyDir
+  # loses it on restart, which is fine for progress notifications.
+  persistence:
+    enabled: false
+    size: 1Gi
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # The upstream image may carry the cap_net_bind_service file capability;
+  # keeping it in the bounding set lets the binary exec. It listens on 3000.
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    privileged: false
+    capabilities:
+      drop: ["ALL"]
+      add: ["NET_BIND_SERVICE"]
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ---------------------------------------------------------------------------
+# Database migrations (Helm pre-install / pre-upgrade hook)
+# ---------------------------------------------------------------------------
+migrations:
+  enabled: true
+  backoffLimit: 1
+  activeDeadlineSeconds: 600
+  # Seconds the entrypoint waits for the database to accept connections.
+  dbWaitTimeout: 120
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+# ---------------------------------------------------------------------------
+# Data retention
+# ---------------------------------------------------------------------------
+retention:
+  # Alternative to the scheduler_retention transport in the worker: run the
+  # purge as a Kubernetes CronJob. Do not enable both.
+  cronJob:
+    enabled: false
+    schedule: "17 3 * * *"
+    timeZone: Europe/Kyiv
+    command: ["php", "bin/console", "app:retention:purge", "--no-interaction"]
+    concurrencyPolicy: Forbid
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
+    backoffLimit: 1
+    activeDeadlineSeconds: 1800
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+
+# ---------------------------------------------------------------------------
+# Networking
+# ---------------------------------------------------------------------------
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 25m
+    # cert-manager.io/cluster-issuer: letsencrypt
+  # Annotations for the Mercure (SSE) path only. Buffering must be off and
+  # timeouts long for server-sent events.
+  mercureAnnotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  hosts:
+    - host: rmp-checker.example.org
+  tls:
+    - secretName: rmp-checker-tls
+      hosts:
+        - rmp-checker.example.org
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: ""
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+  # Who may reach the app and the Mercure hub (the ingress controller).
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: ingress-nginx
+  # Allow DNS to kube-dns/CoreDNS.
+  dns:
+    enabled: true
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
+  # Egress rules for every pod of the release. An empty "to" means any
+  # destination on those ports; narrow them down for your cluster.
+  egress:
+    - name: postgres
+      to: []
+      #  - namespaceSelector:
+      #      matchLabels:
+      #        kubernetes.io/metadata.name: databases
+      #    podSelector:
+      #      matchLabels:
+      #        cnpg.io/cluster: rmp-checker-db
+      ports:
+        - port: 5432
+          protocol: TCP
+    - name: s3
+      to: []
+      ports:
+        - port: 443
+          protocol: TCP
+        - port: 9000
+          protocol: TCP
+    - name: smtp
+      to: []
+      ports:
+        - port: 587
+          protocol: TCP
+        - port: 465
+          protocol: TCP

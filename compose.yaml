@@ -1,0 +1,143 @@
+# Local stack for rmp-checker. Production-like settings live here,
+# development tweaks (bind mounts, xdebug, ports) in compose.override.yaml.
+#
+#   docker compose up -d --wait
+#
+# Secrets below are development defaults only. Override them in a .env file
+# next to this compose.yaml; never reuse them anywhere else.
+
+x-app-env: &app-env
+  APP_SECRET: ${APP_SECRET:-dev-only-app-secret-change-me}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@database:5432/${POSTGRES_DB:-app}?serverVersion=17&charset=utf8
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+  MERCURE_URL: http://php:8080/.well-known/mercure
+  MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-http://localhost:8080/.well-known/mercure}
+  MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-dev-only-mercure-secret-at-least-256-bits-long!!}
+  MERCURE_JWT_ISSUER: ${MERCURE_JWT_ISSUER:-http://localhost:8080}
+  S3_ENDPOINT: http://minio:9000
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_BUCKET: ${S3_BUCKET:-rmp-checker}
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-rmp-checker}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
+  S3_USE_PATH_STYLE_ENDPOINT: "1"
+  TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+
+services:
+  php:
+    image: ${IMAGES_PREFIX:-}rmp-checker-php
+    build:
+      context: .
+      dockerfile: docker/frankenphp/Dockerfile
+      target: prod
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      SERVER_NAME: ${SERVER_NAME:-:8080}
+      RUN_MIGRATIONS: "1"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:-dev-only-mercure-secret-at-least-256-bits-long!!}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:-dev-only-mercure-secret-at-least-256-bits-long!!}
+      MERCURE_TRUSTED_ISSUERS: ${MERCURE_JWT_ISSUER:-http://localhost:8080}
+      MERCURE_EXTRA_DIRECTIVES: ${MERCURE_EXTRA_DIRECTIVES:-cors_origins http://localhost:8080}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - target: 8080
+        published: ${HTTP_PORT:-8080}
+        protocol: tcp
+    depends_on:
+      database:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+  worker:
+    image: ${IMAGES_PREFIX:-}rmp-checker-php
+    build:
+      context: .
+      dockerfile: docker/frankenphp/Dockerfile
+      target: prod
+    restart: unless-stopped
+    command:
+      - php
+      - bin/console
+      - messenger:consume
+      - async
+      - scheduler_retention
+      - --time-limit=3600
+      - --memory-limit=256M
+      - -vv
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "0"
+    healthcheck:
+      disable: true
+    depends_on:
+      php:
+        # php runs the migrations, the worker must not start before them.
+        condition: service_healthy
+
+  database:
+    image: postgres:${POSTGRES_VERSION:-17}-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+
+  minio:
+    image: minio/minio:${MINIO_TAG:-latest}
+    restart: unless-stopped
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rmp-checker}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - minio_data:/data
+
+  # One-shot job: creates the bucket and makes sure it is private.
+  minio-init:
+    image: minio/mc:${MINIO_MC_TAG:-latest}
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rmp-checker}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
+      S3_BUCKET: ${S3_BUCKET:-rmp-checker}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$S3_BUCKET"
+        mc anonymous set none "local/$$S3_BUCKET"
+        echo "bucket $$S3_BUCKET is ready"
+
+  mailpit:
+    image: axllent/mailpit:${MAILPIT_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  caddy_data:
+  caddy_config:
+  database_data:
+  minio_data:

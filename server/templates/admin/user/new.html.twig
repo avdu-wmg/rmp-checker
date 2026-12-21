@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Новий користувач{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Новий користувач</h1>
+        {{ form_start(form, {attr: {class: 'stack'}}) }}
+            {{ form_widget(form) }}
+            <button class="primary" type="submit">Створити</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

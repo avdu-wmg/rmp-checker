@@ -1,0 +1,96 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+# Baseline for every pod of the release: deny all ingress, allow only DNS,
+# traffic inside the release and the configured external egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-default
+  labels:
+    {{- include "rmp-checker.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "rmp-checker.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    {{- if $np.dns.enabled }}
+    - to:
+        - namespaceSelector:
+            {{- toYaml $np.dns.namespaceSelector | nindent 12 }}
+          podSelector:
+            {{- toYaml $np.dns.podSelector | nindent 12 }}
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    {{- end }}
+    # App/worker -> Mercure hub (publishing updates), app <-> app.
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "rmp-checker.selectorLabels" . | nindent 14 }}
+    {{- range $np.egress }}
+    # {{ .name }}
+    - ports:
+        {{- toYaml .ports | nindent 8 }}
+      {{- with .to }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-app
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "app") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "rmp-checker.componentSelectorLabels" (list . "app") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        {{- toYaml $np.ingressFrom | nindent 8 }}
+        {{- if eq .Values.mercure.mode "embedded" }}
+        # Workers publish to the embedded hub.
+        - podSelector:
+            matchLabels:
+              {{- include "rmp-checker.selectorLabels" . | nindent 14 }}
+        {{- end }}
+      ports:
+        - port: http
+          protocol: TCP
+{{- if eq .Values.mercure.mode "separate" }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-mercure
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "mercure") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "rmp-checker.componentSelectorLabels" (list . "mercure") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        {{- toYaml $np.ingressFrom | nindent 8 }}
+        # Publishers inside the release (app and worker).
+        - podSelector:
+            matchLabels:
+              {{- include "rmp-checker.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: http
+          protocol: TCP
+{{- end }}
+{{- end }}

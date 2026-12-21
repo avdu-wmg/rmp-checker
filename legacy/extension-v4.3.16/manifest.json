@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "RMP — перевірка Excel",
+  "version": "4.3.16",
+  "description": "Перевірка Excel у ЄВГ, Реєстрі зниклих і ДНДЕКЦ. Для Q: ЄВГ, потім АНКЕТА_ у картці РЗ, а якщо анкети немає — наявність родичів у relative/.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "scripting",
+    "storage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://rmp.mvs.gov.ua/*"
+  ],
+  "action": {
+    "default_title": "Відкрити перевірку Excel"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://rmp.mvs.gov.ua/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

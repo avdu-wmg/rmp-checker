@@ -1,0 +1,26 @@
+# Used by BuildKit for docker/frankenphp/Dockerfile (context = repo root).
+**/.git
+**/.idea
+**/.vscode
+**/*.log
+**/.DS_Store
+
+.github/
+deploy/
+legacy/
+agent/
+
+server/vendor/
+server/var/
+server/public/assets/
+server/public/bundles/
+server/assets/vendor/
+server/.env.local
+server/.env.*.local
+server/.env.local.php
+server/.phpunit.cache/
+server/.php-cs-fixer.cache
+server/compose*.yaml
+server/docker/
+
+docker/**/data/

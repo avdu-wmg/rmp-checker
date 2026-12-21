@@ -1,0 +1,22 @@
+{% set out = row.output ?? {} %}
+<div class="log-row" id="row-{{ row.rowNumber }}">
+    <div class="log-number">#{{ row.rowNumber }}</div>
+    <div class="log-content">
+        <div class="log-name">{{ row.displayName }}</div>
+        {% if row.status.value == 'failed' %}
+            <div class="badges"><span class="badge no">Помилка: {{ row.lastError }}</span></div>
+        {% else %}
+            <div class="badges">
+                <span class="badge {{ out.Q|default('') == 'Так' ? 'yes' : 'no' }}">Анкета: {{ out.Q|default('—') }}</span>
+                <span class="badge {{ out.K|default('') == 'Так' ? 'yes' : 'no' }}">ДНДЕКЦ: {{ out.K|default('—') }}</span>
+                <span class="badge {{ out.L|default('') == 'Так' ? 'yes' : 'no' }}">Збіг: {{ out.L|default('—') }}</span>
+                {% if out.T is defined %}
+                    <span class="badge {{ out.T in ['Архівний', 'Потребує перевірки'] ? 'warn' : 'info' }}">Приєднання АЦК: {{ out.T }}</span>
+                {% endif %}
+            </div>
+            {% if out.R|default('') %}<div class="log-note">АЦК: {{ out.R }}</div>{% endif %}
+            {% if out.S|default('') %}<div class="log-note">КП: {{ out.S }}</div>{% endif %}
+            {% if out.N|default('') %}<div class="log-note">{{ out.N }}</div>{% endif %}
+        {% endif %}
+    </div>
+</div>

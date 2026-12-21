@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Нова перевірка{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h1>Нова перевірка</h1>
+        <p class="muted">
+            Очікувана структура: B — номер КП; C–F — ПІБ і дата народження зниклої особи;
+            H–J — ПІБ власника зразка ДНК. Результат записується в K, L, N, Q, R, S, T.
+        </p>
+        {{ form_start(form, {attr: {class: 'stack', 'data-turbo': 'false'}}) }}
+            {{ form_row(form.file) }}
+            {{ form_row(form.startRow) }}
+            <button class="primary" type="submit">Завантажити та поставити в чергу</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

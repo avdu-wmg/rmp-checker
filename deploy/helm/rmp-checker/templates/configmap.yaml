@@ -1,0 +1,17 @@
+{{- include "rmp-checker.validate" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}
+  labels:
+    {{- include "rmp-checker.labels" . | nindent 4 }}
+data:
+  {{- range $k, $v := .Values.config }}
+  {{ $k }}: {{ $v | toString | quote }}
+  {{- end }}
+  {{- if not (hasKey .Values.config "MERCURE_URL") }}
+  MERCURE_URL: {{ include "rmp-checker.mercureInternalUrl" . | quote }}
+  {{- end }}
+  {{- if not (hasKey .Values.config "MERCURE_PUBLIC_URL") }}
+  MERCURE_PUBLIC_URL: {{ include "rmp-checker.mercurePublicUrl" . | quote }}
+  {{- end }}

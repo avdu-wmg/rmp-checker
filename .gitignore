@@ -1,0 +1,21 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local tooling
+.env.local
+.env.*.local
+
+# Agent
+agent/node_modules/
+agent/dist/
+agent/*.zip
+agent/coverage/
+
+# Real registry pages must never be committed
+agent/tests/fixtures/registry/real/*.html
+
+# Helm
+deploy/helm/**/charts/*.tgz

@@ -1,0 +1,84 @@
+{{- if .Values.ingress.enabled }}
+{{- $fullname := include "rmp-checker.fullname" . }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "app") | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- range . }}
+    - secretName: {{ .secretName }}
+      hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fullname }}
+                port:
+                  name: http
+    {{- end }}
+---
+# Separate object for the Mercure endpoint: SSE needs its own proxy settings.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullname }}-mercure
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "mercure") | nindent 4 }}
+  {{- $annotations := merge (deepCopy (default dict .Values.ingress.mercureAnnotations)) (default dict .Values.ingress.annotations) }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- range . }}
+    - secretName: {{ .secretName }}
+      hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /.well-known/mercure
+            pathType: Prefix
+            backend:
+              service:
+                {{- if eq $.Values.mercure.mode "separate" }}
+                name: {{ $fullname }}-mercure
+                {{- else }}
+                name: {{ $fullname }}
+                {{- end }}
+                port:
+                  name: http
+    {{- end }}
+{{- end }}

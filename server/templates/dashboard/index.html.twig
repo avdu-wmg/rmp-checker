@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Перевірки{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <h1>Перевірки</h1>
+        <a class="button primary" href="{{ path('job_new') }}">Нова перевірка</a>
+    </div>
+
+    {% if agents is empty %}
+        <div class="flash flash-warning">
+            У вас немає підключених агентів. Перевірка не почнеться, доки агент у браузері з авторизованою вкладкою реєстру не буде підключений.
+            <a href="{{ path('agent_index') }}">Підключити агента</a>
+        </div>
+    {% endif %}
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Файл</th>
+                {% if is_granted('ROLE_ADMIN') %}<th>Власник</th>{% endif %}
+                <th>Статус</th>
+                <th>Прогрес</th>
+                <th>Створено</th>
+                <th>Видалення</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+                <tr>
+                    <td><a href="{{ path('job_show', {id: job.id}) }}">{{ job.originalFileName }}</a></td>
+                    {% if is_granted('ROLE_ADMIN') %}<td>{{ job.owner.fullName }}</td>{% endif %}
+                    <td>{{ include('components/_job_status_badge.html.twig') }}</td>
+                    <td>{{ job.processedRows }} / {{ job.totalRows }}</td>
+                    <td>{{ job.createdAt|date('d.m.Y H:i') }}</td>
+                    <td class="muted">{{ job.expiresAt|date('d.m.Y') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="empty">Перевірок ще немає.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

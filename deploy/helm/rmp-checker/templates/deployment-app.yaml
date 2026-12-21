@@ -1,0 +1,148 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "app") | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.app.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "rmp-checker.componentSelectorLabels" (list . "app") | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "rmp-checker.componentSelectorLabels" (list . "app") | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "rmp-checker.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.app.terminationGracePeriodSeconds }}
+      containers:
+        - name: app
+          image: {{ include "rmp-checker.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.containerPort }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "rmp-checker.fullname" . }}
+            {{- with .Values.extraEnvFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          env:
+            - name: SERVER_NAME
+              value: {{ printf ":%d" (int .Values.app.containerPort) | quote }}
+            # Migrations run in the pre-upgrade hook job, never here.
+            - name: RUN_MIGRATIONS
+              value: "0"
+            - name: WAIT_FOR_DB
+              value: "0"
+            {{- with .Values.app.frankenphpWorkers }}
+            - name: FRANKENPHP_WORKER_CONFIG
+              value: {{ printf "num %v" . | quote }}
+            {{- end }}
+            # The FrankenPHP hub always needs keys to start. With mercure.mode=separate
+            # it stays idle: the ingress sends /.well-known/mercure to the dedicated hub.
+            - name: MERCURE_PUBLISHER_JWT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rmp-checker.secretName" . }}
+                  key: {{ .Values.secrets.keys.MERCURE_JWT_SECRET }}
+            - name: MERCURE_SUBSCRIBER_JWT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "rmp-checker.secretName" . }}
+                  key: {{ .Values.secrets.keys.MERCURE_JWT_SECRET }}
+            - name: MERCURE_TRUSTED_ISSUERS
+              value: {{ .Values.config.MERCURE_JWT_ISSUER | quote }}
+            - name: MERCURE_EXTRA_DIRECTIVES
+              value: {{ printf "cors_origins %s" (join " " .Values.mercure.corsOrigins) | quote }}
+            {{- include "rmp-checker.secretEnv" . | trim | nindent 12 }}
+          {{- with .Values.app.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.app.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.app.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          lifecycle:
+            preStop:
+              # Give the ingress controller time to drop the endpoint.
+              sleep:
+                seconds: 5
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "rmp-checker.scratchMounts" . | nindent 12 }}
+            - name: caddy-data
+              mountPath: /data
+            - name: caddy-config
+              mountPath: /config
+      volumes:
+        {{- include "rmp-checker.scratchVolumes" . | nindent 8 }}
+        - name: caddy-data
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: caddy-config
+          emptyDir:
+            sizeLimit: 16Mi
+      {{- with .Values.app.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.app.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.app.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml .Values.app.topologySpreadConstraints | nindent 8 }}
+      {{- else }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "rmp-checker.componentSelectorLabels" (list . "app") | nindent 14 }}
+      {{- end }}

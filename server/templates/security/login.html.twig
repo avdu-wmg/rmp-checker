@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Вхід{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Вхід</h1>
+        {% if error %}
+            <div class="flash flash-error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+        {% endif %}
+        <form method="post" class="stack">
+            <label>Email
+                <input type="email" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
+            </label>
+            <label>Пароль
+                <input type="password" name="_password" autocomplete="current-password" required>
+            </label>
+            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+            <button class="primary" type="submit">Увійти</button>
+        </form>
+    </section>
+{% endblock %}

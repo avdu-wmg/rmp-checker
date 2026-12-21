@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ job.originalFileName }}{% endblock %}
+
+{% block body %}
+    <div {{ turbo_stream_listen(topic) }}></div>
+
+    <div class="page-head">
+        <h1>{{ job.originalFileName }}</h1>
+        {% if is_granted('JOB_DELETE', job) %}
+            <form method="post" action="{{ path('job_delete', {id: job.id}) }}" data-turbo-confirm="Видалити перевірку та всі її файли?">
+                <input type="hidden" name="_token" value="{{ csrf_token('job_delete_' ~ job.id) }}">
+                <button class="danger" type="submit">Видалити</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <dl class="meta">
+        <dt>Власник</dt><dd>{{ job.owner.fullName }}</dd>
+        <dt>Початковий рядок</dt><dd>{{ job.startRow }}</dd>
+        <dt>Створено</dt><dd>{{ job.createdAt|date('d.m.Y H:i') }}</dd>
+        <dt>Буде видалено</dt><dd>{{ job.expiresAt|date('d.m.Y') }}</dd>
+    </dl>
+
+    {{ include('job/_status.html.twig') }}
+
+    <section class="card log-panel">
+        <h2>Журнал обробки</h2>
+        <div id="job-log" class="log-list" data-controller="autoscroll">
+            {% for row in rows %}
+                {{ include('job/_log_row.html.twig') }}
+            {% else %}
+                <div id="log-empty" class="empty">Після запуску тут з’являться результати по рядках.</div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

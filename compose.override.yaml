@@ -1,0 +1,48 @@
+# Development overrides, picked up automatically by `docker compose`.
+
+services:
+  php:
+    build:
+      target: dev
+    image: ${IMAGES_PREFIX:-}rmp-checker-php-dev
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "1"
+      XDEBUG_MODE: ${XDEBUG_MODE:-off}
+      XDEBUG_CONFIG: client_host=host.docker.internal
+      FRANKENPHP_WORKER_CONFIG: watch
+      # Dev only: any origin, so the unpacked extension (random ID) can subscribe.
+      # Set AGENT_ORIGIN=chrome-extension://<id> in .env to pin it down.
+      MERCURE_EXTRA_DIRECTIVES: cors_origins ${AGENT_ORIGIN:-*}
+    volumes:
+      - ./server:/app
+      - /app/var
+      - ./docker/frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
+      - ./docker/frankenphp/conf.d/app.ini:/usr/local/etc/php/app.conf.d/10-app.ini:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    tty: true
+
+  worker:
+    build:
+      target: dev
+    image: ${IMAGES_PREFIX:-}rmp-checker-php-dev
+    environment:
+      APP_ENV: dev
+      APP_DEBUG: "1"
+    volumes:
+      - ./server:/app
+      - /app/var
+
+  database:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  minio:
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+
+  mailpit:
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"

@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Користувача створено{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Користувача створено</h1>
+        <p>Передайте {{ user.fullName }} посилання для активації захищеним каналом. Воно діє 72 години і показується лише зараз.</p>
+        <p><input class="copy-field" type="text" readonly value="{{ activationUrl }}" onclick="this.select()"></p>
+        <a class="button" href="{{ path('admin_user_index') }}">До списку</a>
+    </section>
+{% endblock %}

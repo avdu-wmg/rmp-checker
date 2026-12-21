@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Двофакторна автентифікація{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Налаштування двофакторної автентифікації</h1>
+        <p>Робота з персональними даними реєстру вимагає другого фактора. Відскануйте код у застосунку-автентифікаторі (Google Authenticator, Microsoft Authenticator, FreeOTP) і введіть шестизначний код.</p>
+        <img class="qr" src="{{ qr_code_data_uri(otpauthUri) }}" alt="QR-код для автентифікатора">
+        <p class="muted">Або введіть ключ вручну: <code>{{ secret }}</code></p>
+        <form method="post" class="stack">
+            <label>Код з застосунку
+                <input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
+            </label>
+            <input type="hidden" name="_token" value="{{ csrf_token('2fa_setup') }}">
+            <button class="primary" type="submit">Увімкнути</button>
+        </form>
+    </section>
+{% endblock %}

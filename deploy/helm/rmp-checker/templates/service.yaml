@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "app") | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "rmp-checker.componentSelectorLabels" (list . "app") | nindent 4 }}
+{{- if eq .Values.mercure.mode "separate" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-mercure
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "mercure") | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.mercure.containerPort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "rmp-checker.componentSelectorLabels" (list . "mercure") | nindent 4 }}
+{{- end }}

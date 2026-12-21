@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Користувачі{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <h1>Користувачі</h1>
+        <a class="button primary" href="{{ path('admin_user_new') }}">Створити користувача</a>
+    </div>
+    <table class="table">
+        <thead><tr><th>ПІБ</th><th>Email</th><th>Роль</th><th>2FA</th><th>Останній вхід</th><th>Стан</th><th></th></tr></thead>
+        <tbody>
+            {% for user in users %}
+                <tr class="{{ user.enabled ? '' : 'disabled' }}">
+                    <td>{{ user.fullName }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.role.label }}</td>
+                    <td>{{ user.totpAuthenticationEnabled ? 'так' : 'ні' }}</td>
+                    <td>{{ user.lastLoginAt ? user.lastLoginAt|date('d.m.Y H:i') : '—' }}</td>
+                    <td>{{ user.password is null ? 'не активовано' : (user.enabled ? 'активний' : 'вимкнено') }}</td>
+                    <td class="row-actions">
+                        <form method="post" action="{{ path('admin_user_toggle', {id: user.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_toggle_' ~ user.id) }}">
+                            <button class="link" type="submit">{{ user.enabled ? 'Вимкнути' : 'Увімкнути' }}</button>
+                        </form>
+                        <form method="post" action="{{ path('admin_user_reset_2fa', {id: user.id}) }}" data-turbo-confirm="Скинути 2FA?">
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_reset_2fa_' ~ user.id) }}">
+                            <button class="link" type="submit">Скинути 2FA</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

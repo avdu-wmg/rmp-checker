@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Перевірка Excel</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <main>
+    <div class="panel-scroll">
+      <section class="binding-card">
+      <div class="binding-heading">
+        <div>
+          <strong>Прив’язка до вкладки</strong>
+          <span>Запити виконуватимуться через вибрану вкладку реєстру</span>
+        </div>
+      </div>
+      <button id="bind-tab-button" class="bind-button" type="button">
+        Прив’язати активну вкладку
+      </button>
+      <div id="bound-tab-status" class="bound-tab-status not-bound">
+        Вкладку не прив’язано
+      </div>
+    </section>
+
+    <details class="settings" id="settings-panel">
+      <summary>Налаштування</summary>
+      <div class="settings-body">
+        <label class="field">
+          <span>Початковий рядок даних</span>
+          <input id="start-row" type="number" min="1" step="1" value="3">
+        </label>
+        <label class="field">
+          <span>Затримка між запитами, мс</span>
+          <input id="delay-ms" type="number" min="0" max="10000" step="50" value="300">
+        </label>
+
+        <div class="field">
+          <span>Масштаб інтерфейсу</span>
+          <div class="zoom-control">
+            <button id="zoom-out" type="button" aria-label="Зменшити масштаб">−</button>
+            <output id="zoom-value" for="ui-scale">100%</output>
+            <button id="zoom-in" type="button" aria-label="Збільшити масштаб">+</button>
+            <button id="zoom-reset" class="zoom-reset" type="button">100%</button>
+          </div>
+          <input
+            id="ui-scale"
+            class="zoom-range"
+            type="range"
+            min="70"
+            max="125"
+            step="5"
+            value="100"
+          >
+        </div>
+        <p class="setting-note">
+          За замовчуванням дані зчитуються з рядка 3. Запити виконуються послідовно,
+          щоб не створювати пікове навантаження на реєстр.
+        </p>
+      </div>
+    </details>
+
+    <section class="files-grid">
+      <article class="file-card">
+        <div class="file-heading">
+          <div>
+            <strong>Excel файл</strong>
+            <span>Вхідні дані</span>
+          </div>
+          <button class="link-button" id="clear-input" type="button" hidden>Очистити</button>
+        </div>
+        <div class="drop-zone" id="input-drop" tabindex="0" role="button">
+          <input id="input-file" type="file" accept=".xlsx" hidden>
+          <span class="drop-title" id="input-file-name">Файл не вибрано</span>
+          <span id="input-file-hint">Перетягніть XLSX сюди або натисніть, щоб відкрити</span>
+        </div>
+        <div class="file-meta" id="input-meta">Очікується файл формату XLSX</div>
+      </article>
+    </section>
+
+    <section class="actions">
+      <button id="start-button" class="primary" type="button">Запустити перевірку</button>
+      <button id="resume-button" class="warning" type="button" hidden disabled>
+        Продовжити перевірку
+      </button>
+      <button id="stop-button" class="secondary" type="button" disabled>Зупинити</button>
+      <button id="download-button" class="success" type="button" disabled>
+        Завантажити результат
+      </button>
+    </section>
+
+    <section class="progress-card">
+      <div class="progress-heading">
+        <strong id="progress-title">Готово до запуску</strong>
+        <span id="progress-count">0 / 0</span>
+      </div>
+      <progress id="progress-bar" value="0" max="1"></progress>
+      <div class="elapsed-row">
+        <span>Час перевірки</span>
+        <strong id="elapsed-time">00:00:00</strong>
+      </div>
+      <div class="status" id="status-text">
+        Прив’яжіть авторизовану вкладку rmp.mvs.gov.ua і додайте Excel файл.
+      </div>
+      </section>
+    </div>
+
+    <section class="log-panel" id="log-panel">
+      <button
+        id="log-toggle"
+        class="log-toggle"
+        type="button"
+        aria-expanded="true"
+        aria-controls="log-list"
+      >
+        <span id="log-toggle-icon">▼</span>
+        <span>Журнал обробки</span>
+      </button>
+
+      <div id="log-list" class="log-list">
+        <div class="empty-state">Після запуску тут з’являться результати по рядках.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="jszip.min.js"></script>
+  <script src="xlsx-lite.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

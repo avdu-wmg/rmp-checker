@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Активація облікового запису{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Вітаємо, {{ user.fullName }}</h1>
+        <p>Встановіть пароль для входу. Мінімум 12 символів.</p>
+        {{ form_start(form, {attr: {class: 'stack'}}) }}
+            {{ form_widget(form) }}
+            <button class="primary" type="submit">Зберегти пароль</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

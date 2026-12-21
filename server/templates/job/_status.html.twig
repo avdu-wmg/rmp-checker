@@ -1,0 +1,31 @@
+<section id="job-status" class="card progress-card">
+    <div class="progress-heading">
+        <strong>{{ include('components/_job_status_badge.html.twig') }}</strong>
+        <span>{{ job.processedRows }} / {{ job.totalRows }}</span>
+    </div>
+    <progress value="{{ job.processedRows }}" max="{{ max(job.totalRows, 1) }}"></progress>
+    {% if job.statusMessage %}<p class="status-message">{{ job.statusMessage }}</p>{% endif %}
+    {% if job.failedRows > 0 %}<p class="muted">Не вдалося перевірити рядків: {{ job.failedRows }}</p>{% endif %}
+
+    <div class="actions">
+        {% if is_granted('JOB_CONTROL', job) %}
+            {% if job.status.value in ['queued', 'running', 'paused'] %}
+                <form method="post" action="{{ path('job_stop', {id: job.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('job_control_' ~ job.id) }}">
+                    <button class="secondary" type="submit">Зупинити</button>
+                </form>
+            {% endif %}
+            {% if job.status.value in ['stopped', 'paused'] %}
+                <form method="post" action="{{ path('job_resume', {id: job.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('job_control_' ~ job.id) }}">
+                    <button class="warning" type="submit">Продовжити</button>
+                </form>
+            {% endif %}
+        {% endif %}
+        {% if job.resultStorageKey %}
+            <a class="button success" href="{{ path('job_download', {id: job.id}) }}" data-turbo="false">
+                {{ job.status.value == 'completed' ? 'Завантажити результат' : 'Завантажити частковий результат' }}
+            </a>
+        {% endif %}
+    </div>
+</section>

@@ -1,0 +1,63 @@
+{{- if .Values.retention.cronJob.enabled }}
+{{- $c := .Values.retention.cronJob }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}-retention
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "retention") | nindent 4 }}
+spec:
+  schedule: {{ $c.schedule | quote }}
+  {{- with $c.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
+  concurrencyPolicy: {{ $c.concurrencyPolicy }}
+  successfulJobsHistoryLimit: {{ $c.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ $c.failedJobsHistoryLimit }}
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: {{ $c.backoffLimit }}
+      activeDeadlineSeconds: {{ $c.activeDeadlineSeconds }}
+      template:
+        metadata:
+          annotations:
+            checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+          labels:
+            {{- include "rmp-checker.componentSelectorLabels" (list . "retention") | nindent 12 }}
+            {{- with .Values.podLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ include "rmp-checker.serviceAccountName" . }}
+          automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+          enableServiceLinks: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: retention
+              image: {{ include "rmp-checker.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              args:
+                {{- toYaml $c.command | nindent 16 }}
+              securityContext:
+                {{- toYaml .Values.containerSecurityContext | nindent 16 }}
+              envFrom:
+                - configMapRef:
+                    name: {{ include "rmp-checker.fullname" . }}
+              env:
+                - name: RUN_MIGRATIONS
+                  value: "0"
+                {{- include "rmp-checker.secretEnv" . | trim | nindent 16 }}
+              resources:
+                {{- toYaml $c.resources | nindent 16 }}
+              volumeMounts:
+                {{- include "rmp-checker.scratchMounts" . | nindent 16 }}
+          volumes:
+            {{- include "rmp-checker.scratchVolumes" . | nindent 12 }}
+{{- end }}

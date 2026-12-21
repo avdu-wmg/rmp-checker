@@ -1,0 +1,13 @@
+apiVersion: v2
+name: rmp-checker
+description: rmp-checker web application (Symfony on FrankenPHP), Messenger workers and Mercure hub
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"
+keywords:
+  - symfony
+  - frankenphp
+  - mercure
+sources:
+  - https://github.com/avdu/rmp-checker

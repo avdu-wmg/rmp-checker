@@ -1,0 +1,13 @@
+{{- if and .Values.pdb.enabled (or .Values.autoscaling.enabled (gt (int .Values.app.replicaCount) 1)) }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "rmp-checker.fullname" . }}
+  labels:
+    {{- include "rmp-checker.componentLabels" (list . "app") | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "rmp-checker.componentSelectorLabels" (list . "app") | nindent 6 }}
+{{- end }}

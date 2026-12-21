@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="uk">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Перевірка Excel{% endblock %} · RMP Checker</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231f5fbf%22/><path d=%22M9 17l5 5 9-12%22 stroke=%22white%22 stroke-width=%223%22 fill=%22none%22/></svg>">
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        {% if app.user %}
+            <header class="topbar">
+                <a class="brand" href="{{ path('app_dashboard') }}">RMP Checker</a>
+                <nav>
+                    <a href="{{ path('app_dashboard') }}">Перевірки</a>
+                    <a href="{{ path('job_new') }}">Нова перевірка</a>
+                    <a href="{{ path('agent_index') }}">Агенти</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin_user_index') }}">Користувачі</a>
+                        <a href="{{ path('admin_audit_index') }}">Журнал аудиту</a>
+                    {% endif %}
+                </nav>
+                <div class="account">
+                    <span>{{ app.user.fullName }}</span>
+                    <a href="{{ path('app_logout') }}">Вийти</a>
+                </div>
+            </header>
+        {% endif %}
+
+        <main class="container">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="flash flash-{{ type }}">{{ message }}</div>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

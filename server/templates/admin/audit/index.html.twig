@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Журнал аудиту{% endblock %}
+
+{% block body %}
+    <h1>Журнал аудиту</h1>
+    <table class="table compact">
+        <thead><tr><th>Час</th><th>Дія</th><th>Користувач</th><th>Агент</th><th>Перевірка</th><th>IP</th><th>Деталі</th></tr></thead>
+        <tbody>
+            {% for event in events %}
+                <tr>
+                    <td>{{ event.occurredAt|date('d.m.Y H:i:s') }}</td>
+                    <td><code>{{ event.action.value }}</code></td>
+                    <td>{{ event.actorEmail ?? '—' }}</td>
+                    <td class="muted">{{ event.agentId ? event.agentId|slice(0, 8) : '—' }}</td>
+                    <td>
+                        {% if event.jobId %}<a href="{{ path('job_show', {id: event.jobId}) }}">{{ event.jobId|slice(0, 8) }}</a>{% else %}—{% endif %}
+                    </td>
+                    <td class="muted">{{ event.ip ?? '—' }}</td>
+                    <td class="muted">{{ event.context|json_encode(constant('JSON_UNESCAPED_UNICODE')) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

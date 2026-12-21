@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Підтвердження входу{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Код автентифікатора</h1>
+        {% if authenticationError %}
+            <div class="flash flash-error">{{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}</div>
+        {% endif %}
+        <form method="post" action="{{ checkPathUrl ?: path(checkPathRoute) }}" class="stack">
+            <label>Шестизначний код
+                <input type="text" name="{{ authCodeParameterName }}" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" required autofocus>
+            </label>
+            {% if isCsrfProtectionEnabled %}
+                <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+            {% endif %}
+            <button class="primary" type="submit">Підтвердити</button>
+        </form>
+        <p><a href="{{ logoutPath }}">Скасувати</a></p>
+    </section>
+{% endblock %}

@@ -1,0 +1,18 @@
+# Uploaded and generated spreadsheets. Production uses an S3-compatible bucket
+# (MinIO, Ceph RGW, AWS S3) so application pods stay stateless.
+flysystem:
+    storages:
+        jobs.storage:
+            adapter: 'aws'
+            visibility: private
+            options:
+                client: 'app.s3_client'
+                bucket: '%env(S3_BUCKET)%'
+
+when@test:
+    flysystem:
+        storages:
+            jobs.storage:
+                adapter: 'local'
+                options:
+                    directory: '%kernel.project_dir%/var/storage/test'
