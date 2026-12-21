@@ -57,16 +57,23 @@ export interface LoopEvents {
   onStopped?(reason: StopReason, message: string): void;
 }
 
+/** Server calls the loop needs; ServerClient implements it, tests fake it. */
+export type AgentServer = Pick<
+  ServerClient,
+  "claim" | "heartbeat" | "submitResult" | "submitFailure"
+>;
+
 export interface AgentLoopDeps {
-  client: ServerClient;
+  client: AgentServer;
   runner: StepRunner;
   events?: LoopEvents;
   /** Overridable for tests. */
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
-const IDLE_MIN_MS = 3_000;
-const IDLE_MAX_MS = 30_000;
+// docs/agent-api.md: on 204 poll again in 5-15 s (with jitter).
+export const IDLE_MIN_MS = 5_000;
+export const IDLE_MAX_MS = 15_000;
 const ERROR_MIN_MS = 2_000;
 const ERROR_MAX_MS = 60_000;
 const HEARTBEAT_MIN_MS = 5_000;
@@ -131,7 +138,7 @@ class LoopStop extends Error {
 }
 
 export class AgentLoop {
-  private readonly client: ServerClient;
+  private readonly client: AgentServer;
   private readonly runner: StepRunner;
   private readonly events: LoopEvents;
   private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;

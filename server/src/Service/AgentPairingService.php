@@ -62,4 +62,16 @@ final class AgentPairingService
         $this->audit->log(AuditAction::AgentRevoked, actor: $by, agent: $agent);
         $this->em->flush();
     }
+
+    /** The agent gives up its own token (unpaired from the extension). */
+    public function revokeSelf(AgentDevice $agent): void
+    {
+        if ($agent->isRevoked()) {
+            return;
+        }
+
+        $agent->revoke(new \DateTimeImmutable());
+        $this->audit->log(AuditAction::AgentRevoked, agent: $agent, context: ['by' => 'agent']);
+        $this->em->flush();
+    }
 }

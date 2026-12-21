@@ -30,6 +30,11 @@ final class AgentVersionListener
             return;
         }
 
+        // An outdated agent must still be able to give up its token.
+        if ('/api/agent/revoke' === $request->getPathInfo()) {
+            return;
+        }
+
         $version = (string) $request->headers->get('X-Agent-Version', '0.0.0');
         if (version_compare($version, $this->minVersion, '<')) {
             $event->setResponse(new JsonResponse([

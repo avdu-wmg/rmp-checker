@@ -1,5 +1,5 @@
 import { ServerClient, normalizeBaseUrl } from "../server/client";
-import { clearToken, savePairing, type PairingSettings } from "./storage";
+import { clearToken, loadPairing, savePairing, type PairingSettings } from "./storage";
 
 export function agentVersion(): string {
   return chrome.runtime.getManifest().version;
@@ -55,7 +55,38 @@ export async function pairAgent(input: PairInput): Promise<PairingSettings> {
   return savePairing({ serverUrl, deviceName, token, agentId });
 }
 
-export async function unpairAgent(): Promise<PairingSettings> {
-  // TODO: tell the server to revoke the token once it has an endpoint for that.
-  return clearToken();
+export interface UnpairResult {
+  settings: PairingSettings;
+  /** Set when the server could not be told; the token is forgotten locally anyway. */
+  revokeError: string | null;
+}
+
+/**
+ * Revokes the token on the server (POST /api/agent/revoke) and forgets it
+ * locally. The local token is cleared even if the server is unreachable, so
+ * the user is never stuck; the operator can still revoke the device on the
+ * server's "Агенти" page.
+ */
+export async function unpairAgent(
+  makeClient: (settings: PairingSettings & { token: string }) => Pick<ServerClient, "revoke"> = (
+    settings,
+  ) =>
+    new ServerClient({
+      baseUrl: settings.serverUrl,
+      agentVersion: agentVersion(),
+      token: settings.token,
+    }),
+): Promise<UnpairResult> {
+  const current = await loadPairing();
+  let revokeError: string | null = null;
+
+  if (current.serverUrl && current.token) {
+    try {
+      await makeClient({ ...current, token: current.token }).revoke();
+    } catch (error) {
+      revokeError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  return { settings: await clearToken(), revokeError };
 }

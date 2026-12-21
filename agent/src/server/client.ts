@@ -120,6 +120,19 @@ export class ServerClient {
     });
   }
 
+  /**
+   * Revokes this agent's own token on the server. 401 means it is already
+   * revoked or unknown, which is the desired end state.
+   */
+  async revoke(): Promise<void> {
+    try {
+      await this.request("/api/agent/revoke");
+    } catch (error) {
+      if (error instanceof UnauthorizedError) return;
+      throw error;
+    }
+  }
+
   private async request(
     path: string,
     body?: unknown,
