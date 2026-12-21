@@ -81,7 +81,13 @@ describe("normalizeDate", () => {
 describe("buildQuery", () => {
   it("skips empty values and encodes with encodeURIComponent", () => {
     expect(
-      buildQuery({ pib: "ТЕСТОВИЙ ", empty: "  ", missing: null, other: undefined, d: "01.02.1990" }),
+      buildQuery({
+        pib: "ТЕСТОВИЙ ",
+        empty: "  ",
+        missing: null,
+        other: undefined,
+        d: "01.02.1990",
+      }),
     ).toBe("pib=%D0%A2%D0%95%D0%A1%D0%A2%D0%9E%D0%92%D0%98%D0%99&d=01.02.1990");
   });
 

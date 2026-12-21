@@ -30,7 +30,9 @@ describe("createRegistryFetcher", () => {
   const origin = "https://rmp.mvs.gov.ua";
 
   it("fetches with cookies and parses HTML", async () => {
-    const fetchImpl = vi.fn(async () => fakeResponse(readFixture("evg.html"), { url: `${origin}/evg/?pib=x` }));
+    const fetchImpl = vi.fn(async () =>
+      fakeResponse(readFixture("evg.html"), { url: `${origin}/evg/?pib=x` }),
+    );
     const fetcher = createRegistryFetcher({ origin, fetchImpl });
 
     const { doc, finalUrl } = await fetcher("/evg/?pib=x");
@@ -50,18 +52,30 @@ describe("createRegistryFetcher", () => {
   });
 
   it("detects a redirect to /auth/", async () => {
-    const fetchImpl = vi.fn(async () => fakeResponse("<html></html>", { url: `${origin}/auth/login/?next=/evg/` }));
-    await expect(createRegistryFetcher({ origin, fetchImpl })("/evg/")).rejects.toBeInstanceOf(AuthRequiredError);
+    const fetchImpl = vi.fn(async () =>
+      fakeResponse("<html></html>", { url: `${origin}/auth/login/?next=/evg/` }),
+    );
+    await expect(createRegistryFetcher({ origin, fetchImpl })("/evg/")).rejects.toBeInstanceOf(
+      AuthRequiredError,
+    );
   });
 
   it("detects a login form served in place of the page", async () => {
-    const fetchImpl = vi.fn(async () => fakeResponse(readFixture("login.html"), { url: `${origin}/evg/` }));
-    await expect(createRegistryFetcher({ origin, fetchImpl })("/evg/")).rejects.toBeInstanceOf(AuthRequiredError);
+    const fetchImpl = vi.fn(async () =>
+      fakeResponse(readFixture("login.html"), { url: `${origin}/evg/` }),
+    );
+    await expect(createRegistryFetcher({ origin, fetchImpl })("/evg/")).rejects.toBeInstanceOf(
+      AuthRequiredError,
+    );
   });
 
   it("turns non-2xx into HttpStatusError", async () => {
-    const fetchImpl = vi.fn(async () => fakeResponse("oops", { status: 500, url: `${origin}/evg/` }));
-    const error = await createRegistryFetcher({ origin, fetchImpl })("/evg/").catch((e: unknown) => e);
+    const fetchImpl = vi.fn(async () =>
+      fakeResponse("oops", { status: 500, url: `${origin}/evg/` }),
+    );
+    const error = await createRegistryFetcher({ origin, fetchImpl })("/evg/").catch(
+      (e: unknown) => e,
+    );
     expect(error).toBeInstanceOf(HttpStatusError);
     expect((error as HttpStatusError).status).toBe(500);
   });
@@ -70,6 +84,8 @@ describe("createRegistryFetcher", () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    await expect(createRegistryFetcher({ origin, fetchImpl })("/evg/")).rejects.toBeInstanceOf(NetworkError);
+    await expect(createRegistryFetcher({ origin, fetchImpl })("/evg/")).rejects.toBeInstanceOf(
+      NetworkError,
+    );
   });
 });

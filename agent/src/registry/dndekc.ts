@@ -37,8 +37,12 @@ export interface ParsedDndekcRow extends Omit<DndekcCandidate, "archived"> {
   href: string;
 }
 
-export function candidateKey(candidate: Pick<ParsedDndekcRow, "href" | "cardNumber" | "erdr">): string {
-  return clean(candidate.href) || `${normalizeId(candidate.cardNumber)}|${normalizeId(candidate.erdr)}`;
+export function candidateKey(
+  candidate: Pick<ParsedDndekcRow, "href" | "cardNumber" | "erdr">,
+): string {
+  return (
+    clean(candidate.href) || `${normalizeId(candidate.cardNumber)}|${normalizeId(candidate.erdr)}`
+  );
 }
 
 export function buildDndekcPath(owner: PersonName, archive: boolean | null, page = 1): string {
@@ -80,7 +84,10 @@ export function parseDndekcRows(doc: Document, owner: PersonName): ParsedDndekcR
     const cardCell = cells[COL_CARD];
     rows.push({
       href: clean(row.querySelector(CARD_LINK_SELECTOR)?.getAttribute("data-href")),
-      cardNumber: clean(cardCell?.querySelector(CARD_LINK_SELECTOR)?.textContent ?? cardCell?.textContent),
+      // `||` on purpose: an empty link text falls back to the whole cell (legacy).
+      cardNumber: clean(
+        cardCell?.querySelector(CARD_LINK_SELECTOR)?.textContent || cardCell?.textContent,
+      ),
       erdr: clean(cells[COL_ERDR]?.textContent),
       lastName,
       firstName,
@@ -106,12 +113,14 @@ export function parseTotal(doc: Document): number | null {
 
 /** True if the page confirms the archive filter we asked for. */
 export function archiveCheckboxIsChecked(doc: Document, archive: boolean): boolean {
-  const input = doc.querySelector<HTMLInputElement>(archive ? "#archive-dndekc" : "#no-archive-dndekc");
+  const input = doc.querySelector<HTMLInputElement>(
+    archive ? "#archive-dndekc" : "#no-archive-dndekc",
+  );
   return Boolean(
     input &&
-      (input.checked ||
-        input.hasAttribute("checked") ||
-        normalize(input.getAttribute("aria-checked")) === "true"),
+    (input.checked ||
+      input.hasAttribute("checked") ||
+      normalize(input.getAttribute("aria-checked")) === "true"),
   );
 }
 
@@ -140,7 +149,8 @@ export async function collectDndekcRows(
     if (archive !== null && archiveCheckboxIsChecked(doc, archive)) {
       acknowledgedArchiveFilter = true;
     }
-    if (page === 1) total = parseTotal(doc);
+    // Legacy keeps looking for #total until some page provides it.
+    if (total === null) total = parseTotal(doc);
 
     let added = 0;
     for (const row of pageRows) {
@@ -225,7 +235,10 @@ async function applyArchiveStatus(
   }
 }
 
-export async function searchDndekc(owner: Owner, fetchDocument: RegistryFetcher): Promise<DndekcFacts> {
+export async function searchDndekc(
+  owner: Owner,
+  fetchDocument: RegistryFetcher,
+): Promise<DndekcFacts> {
   try {
     const base = await collectDndekcRows(owner, null, fetchDocument);
     if (base.candidates.length === 0) {

@@ -65,7 +65,9 @@ describe("questionnaire detection", () => {
   });
 
   it("reports no questionnaire when there is none", () => {
-    expect(extractQuestionnaireFile(loadFixture("missing-detail-no-questionnaire.html")).found).toBe(false);
+    expect(
+      extractQuestionnaireFile(loadFixture("missing-detail-no-questionnaire.html")).found,
+    ).toBe(false);
   });
 });
 
@@ -73,14 +75,19 @@ describe("isMissingRegisterDetailDocument", () => {
   it("recognises a card by its 'ID реєстрового запису' label", () => {
     const doc = loadFixture("missing-detail-questionnaire.html");
     // URL deliberately looks like the list, so only the text marker can match
-    expect(isMissingRegisterDetailDocument(doc, `${REGISTRY_ORIGIN}/register/missing/?x=1`)).toBe(true);
+    expect(isMissingRegisterDetailDocument(doc, `${REGISTRY_ORIGIN}/register/missing/?x=1`)).toBe(
+      true,
+    );
   });
 
   it("does not treat the search list as a card", () => {
     const doc = loadFixture("missing-list.html");
-    expect(isMissingRegisterDetailDocument(doc, `${REGISTRY_ORIGIN}/register/missing/?birth_date=01.02.1990`)).toBe(
-      false,
-    );
+    expect(
+      isMissingRegisterDetailDocument(
+        doc,
+        `${REGISTRY_ORIGIN}/register/missing/?birth_date=01.02.1990`,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -96,20 +103,30 @@ describe("findMissingRegisterRecordLink", () => {
   });
 
   it("refuses to choose between equal candidates", () => {
-    const result = findMissingRegisterRecordLink(loadFixture("missing-list-ambiguous.html"), person);
+    const result = findMissingRegisterRecordLink(
+      loadFixture("missing-list-ambiguous.html"),
+      person,
+    );
     expect(result).toEqual({ found: false, ambiguous: true, candidateCount: 2, path: "" });
   });
 
   it("requires the exact name in strict mode", () => {
-    const result = findMissingRegisterRecordLink(loadFixture("missing-list-fallback.html"), gennadiy);
+    const result = findMissingRegisterRecordLink(
+      loadFixture("missing-list-fallback.html"),
+      gennadiy,
+    );
     expect(result.found).toBe(false);
     expect(result.candidateCount).toBe(0);
   });
 
   it("allows first-name variation in fallback mode", () => {
-    const result = findMissingRegisterRecordLink(loadFixture("missing-list-fallback.html"), gennadiy, {
-      allowNameVariation: true,
-    });
+    const result = findMissingRegisterRecordLink(
+      loadFixture("missing-list-fallback.html"),
+      gennadiy,
+      {
+        allowNameVariation: true,
+      },
+    );
     expect(result).toMatchObject({ found: true, path: "/register/missing/3001/" });
   });
 });
@@ -193,7 +210,11 @@ describe("searchMissingRegister", () => {
     });
 
     const facts = await searchMissingRegister(person, fetcher);
-    expect(facts).toMatchObject({ recordFound: true, questionnaireFound: true, fallbackUsed: false });
+    expect(facts).toMatchObject({
+      recordFound: true,
+      questionnaireFound: true,
+      fallbackUsed: false,
+    });
     expect(fetcher.requests).toHaveLength(1);
   });
 

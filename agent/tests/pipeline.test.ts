@@ -21,7 +21,12 @@ function fakeRunner(exactMatchFound: boolean): StepRunner {
 
 const input: TaskInput = {
   kp: "12023000000000001",
-  missing: { lastName: "ТЕСТОВИЙ", firstName: "ІВАН", middleName: "ПЕТРОВИЧ", birthday: "01.02.1990" },
+  missing: {
+    lastName: "ТЕСТОВИЙ",
+    firstName: "ІВАН",
+    middleName: "ПЕТРОВИЧ",
+    birthday: "01.02.1990",
+  },
   owner: { lastName: "ТЕСТОВА", firstName: "МАРІЯ", middleName: "ІВАНІВНА" },
 };
 

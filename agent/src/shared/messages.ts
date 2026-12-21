@@ -35,8 +35,7 @@ export interface StepResultMap {
 }
 
 export type StepResponse<S extends StepName = StepName> =
-  | { ok: true; result: StepResultMap[S] }
-  | { ok: false; error: FailureInfo };
+  { ok: true; result: StepResultMap[S] } | { ok: false; error: FailureInfo };
 
 export type AgentMessage = PingRequest | StepRequest;
 

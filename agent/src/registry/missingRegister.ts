@@ -62,13 +62,7 @@ export function buildFallbackSearchPath(person: MissingPerson): string {
 // ---------------------------------------------------------------------------
 
 function fileLeaf(value: string): string {
-  return (
-    safeDecodeURIComponent(value)
-      .split(/[?#]/u)[0]!
-      .split(/[\\/]/u)
-      .pop()
-      ?.trim() ?? ""
-  );
+  return safeDecodeURIComponent(value).split(/[?#]/u)[0]!.split(/[\\/]/u).pop()?.trim() ?? "";
 }
 
 export function looksLikeQuestionnaireFile(value: unknown): boolean {
@@ -223,7 +217,12 @@ function textHasBirthday(text: string, person: MissingPerson): boolean {
   const birthday = normalizeDate(person.birthday);
   if (!birthday) return false;
   const [day, month, year] = birthday.split(".");
-  const variants = [birthday, `${day}/${month}/${year}`, `${day}-${month}-${year}`, `${year}-${month}-${day}`];
+  const variants = [
+    birthday,
+    `${day}/${month}/${year}`,
+    `${day}-${month}-${year}`,
+    `${year}-${month}-${day}`,
+  ];
   const normalizedText = clean(text);
   return variants.some((variant) => normalizedText.includes(variant));
 }
@@ -293,7 +292,12 @@ export function findMissingRegisterRecordLink(
   // A birthday shown in the result row is the most reliable criterion.
   const birthdayMatches = candidates.filter((candidate) => candidate.birthdayMatch);
   if (birthdayMatches.length === 1) {
-    return { found: true, ambiguous: false, candidateCount: candidates.length, path: birthdayMatches[0]!.path };
+    return {
+      found: true,
+      ambiguous: false,
+      candidateCount: candidates.length,
+      path: birthdayMatches[0]!.path,
+    };
   }
   if (birthdayMatches.length > 1) {
     const [first, second] = birthdayMatches as [LinkCandidate, LinkCandidate];

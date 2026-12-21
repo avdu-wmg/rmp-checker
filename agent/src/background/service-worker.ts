@@ -26,9 +26,7 @@ async function refreshBadge(): Promise<void> {
   await chrome.action.setBadgeBackgroundColor({ color: stale ? "#b42318" : "#027a48" });
   await chrome.action.setBadgeText({ text: stale ? "!" : "ON" });
   await chrome.action.setTitle({
-    title: stale
-      ? "Агент не відповідає. Відкрийте бокову панель."
-      : "Агент працює",
+    title: stale ? "Агент не відповідає. Відкрийте бокову панель." : "Агент працює",
   });
 }
 
