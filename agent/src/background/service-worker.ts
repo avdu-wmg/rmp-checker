@@ -5,7 +5,7 @@
 import { loadRuntimeStatus } from "../agent/storage";
 
 const WATCHDOG_ALARM = "agent-watchdog";
-/** The side panel ticks at least every ~30 s while running (idle backoff cap). */
+/** The side panel ticks at least every ~15 s while idle and ~60 s on server errors. */
 const STALE_AFTER_MS = 90_000;
 
 async function configureSidePanel(): Promise<void> {
