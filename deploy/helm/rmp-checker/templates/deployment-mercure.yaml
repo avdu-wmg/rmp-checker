@@ -72,6 +72,10 @@ spec:
           env:
             - name: SERVER_NAME
               value: {{ printf ":%d" (int .Values.mercure.containerPort) | quote }}
+            # The hub checks token audiences against its own public URL, so it must
+            # believe the ingress about https; otherwise every subscriber gets 401.
+            - name: GLOBAL_OPTIONS
+              value: {{ printf "servers {\n\ttrusted_proxies static %s\n}" (.Values.config.TRUSTED_PROXIES | default "private_ranges" | replace "," " ") | quote }}
             - name: XDG_DATA_HOME
               value: /data
             - name: XDG_CONFIG_HOME

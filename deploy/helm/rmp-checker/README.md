@@ -54,7 +54,7 @@ See `templates/secret-example.yaml` for the expected keys.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `image.repository` | `ghcr.io/avdu/rmp-checker/server` | Server image (built from `docker/frankenphp/Dockerfile`, target `prod`) |
+| `image.repository` | `ghcr.io/avdu-wmg/rmp-checker/server` | Server image (built from `docker/frankenphp/Dockerfile`, target `prod`) |
 | `image.tag` | `""` | Defaults to `appVersion` |
 | `image.digest` | `""` | Pin by digest (`sha256:...`); recommended in production |
 | `image.pullPolicy` | `IfNotPresent` | |
