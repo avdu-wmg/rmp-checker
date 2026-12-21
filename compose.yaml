@@ -21,6 +21,8 @@ x-app-env: &app-env
   S3_ACCESS_KEY: ${MINIO_ROOT_USER:-rmp-checker}
   S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-dev-only-minio-password}
   S3_USE_PATH_STYLE_ENDPOINT: "1"
+  # Plain HTTP locally: the __Secure- cookie prefix would be rejected by browsers.
+  MERCURE_COOKIE_NAME: mercure_access_token
   TRUSTED_PROXIES: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
 services:

@@ -7,7 +7,7 @@ PNPM      ?= pnpm
 CHART     := deploy/helm/rmp-checker
 
 .DEFAULT_GOAL := help
-.PHONY: help up down sh test test-server test-agent lint lint-server lint-agent migrate agent-build helm-lint build logs
+.PHONY: help up down sh test test-server test-agent lint lint-server lint-agent migrate agent-build helm-lint build logs e2e
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -63,3 +63,6 @@ agent-build: ## Build the Chrome extension into agent/dist and zip it
 helm-lint: ## Lint and render the Helm chart
 	helm lint $(CHART) --strict --set secrets.existingSecret=lint
 	helm template lint $(CHART) --set secrets.existingSecret=lint > /dev/null
+
+e2e: ## End-to-end smoke test against the running stack (B=http://localhost:8080)
+	B=$${B:-http://localhost:$${HTTP_PORT:-8080}} scripts/e2e-smoke.sh

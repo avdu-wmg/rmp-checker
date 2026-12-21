@@ -32,6 +32,16 @@ make test                # phpunit + vitest
 make lint                # php-cs-fixer, phpstan (level 8), eslint, tsc
 ```
 
+## End-to-end smoke test
+
+With the stack running (`make up`), `make e2e` logs in through the real login
+and TOTP forms, uploads a generated spreadsheet, plays the role of an agent
+over the API, downloads the result and checks the live Mercure stream.
+It creates a throwaway admin `e2e-admin@example.test`; never run it against
+production.
+
+If port 8080 is taken: `HTTP_PORT=18080 MERCURE_PUBLIC_URL=http://localhost:18080/.well-known/mercure MERCURE_JWT_ISSUER=http://localhost:18080 make up e2e`.
+
 ## Registry fixtures
 
 `agent/tests/fixtures/registry/` contains synthetic pages built from the

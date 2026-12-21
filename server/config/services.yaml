@@ -23,6 +23,11 @@ services:
                   key: '%env(S3_ACCESS_KEY)%'
                   secret: '%env(S3_SECRET_KEY)%'
 
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+        arguments:
+            - '%env(DATABASE_URL)%'
+            - { db_table: 'app_session' }
+
     App\Service\FileStorage:
         arguments:
             $jobsStorage: '@jobs.storage'
