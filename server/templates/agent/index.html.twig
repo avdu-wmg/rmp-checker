@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Агенти{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <h1>Браузерні агенти</h1>
+        <form method="post" action="{{ path('agent_pair') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('agent_pair') }}">
+            <button class="primary" type="submit">Підключити нового агента</button>
+        </form>
+    </div>
+
+    <p class="muted">
+        Агент — розширення Chrome, яке виконує запити до rmp.mvs.gov.ua у вашій авторизованій вкладці.
+        Сервер ніколи не звертається до реєстру напряму і не зберігає ваших облікових даних реєстру.
+    </p>
+
+    <table class="table">
+        <thead><tr><th>Назва</th><th>Версія</th><th>Підключено</th><th>Активність</th><th></th></tr></thead>
+        <tbody>
+            {% for agent in agents %}
+                <tr>
+                    <td>{{ agent.name }}</td>
+                    <td>{{ agent.lastVersion ?? '—' }}</td>
+                    <td>{{ agent.pairedAt|date('d.m.Y H:i') }}</td>
+                    <td>
+                        {% if agent.isOnline(now) %}<span class="badge yes">онлайн</span>
+                        {% elseif agent.lastSeenAt %}{{ agent.lastSeenAt|date('d.m.Y H:i') }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        <form method="post" action="{{ path('agent_revoke', {id: agent.id}) }}" data-turbo-confirm="Відключити агента?">
+                            <input type="hidden" name="_token" value="{{ csrf_token('agent_revoke_' ~ agent.id) }}">
+                            <button class="link danger" type="submit">Відключити</button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="empty">Агентів ще немає.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

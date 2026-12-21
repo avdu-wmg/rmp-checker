@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Код підключення{% endblock %}
+
+{% block body %}
+    <section class="card narrow">
+        <h1>Код підключення агента</h1>
+        <p class="pair-code">{{ code }}</p>
+        <ol>
+            <li>Відкрийте бокову панель розширення «RMP Checker — агент».</li>
+            <li>Адреса сервера: <code>{{ serverUrl }}</code></li>
+            <li>Введіть код вище. Він дійсний до {{ expiresAt|date('H:i') }} і використовується один раз.</li>
+        </ol>
+        <a class="button" href="{{ path('agent_index') }}">Готово</a>
+    </section>
+{% endblock %}
