@@ -253,7 +253,8 @@ export class AgentLoop {
         signal: lease.signal,
         onStep: (step) => {
           const current = this.state.currentTask;
-          if (current) this.update({ currentTask: { ...current, step: STEP_LABELS[step] ?? step } });
+          if (current)
+            this.update({ currentTask: { ...current, step: STEP_LABELS[step] ?? step } });
         },
       });
     } catch (error) {
@@ -296,13 +297,22 @@ export class AgentLoop {
 
     // Errors that would fail every next task as well: stop and let the user fix it.
     if (pipelineError instanceof TabUnavailableError) {
-      throw new LoopStop("tab_unavailable", `${pipelineError.message} Прив'яжіть вкладку реєстру і запустіть агент.`);
+      throw new LoopStop(
+        "tab_unavailable",
+        `${pipelineError.message} Прив'яжіть вкладку реєстру і запустіть агент.`,
+      );
     }
     if (failure?.code === "AUTH_REQUIRED") {
-      throw new LoopStop("auth_required", "Сесія реєстру завершена. Увійдіть на rmp.mvs.gov.ua і запустіть агент знову.");
+      throw new LoopStop(
+        "auth_required",
+        "Сесія реєстру завершена. Увійдіть на rmp.mvs.gov.ua і запустіть агент знову.",
+      );
     }
     if (failure?.code === "LAYOUT_CHANGED") {
-      throw new LoopStop("layout_changed", `${failure.message} Агент зупинено, зверніться до адміністратора.`);
+      throw new LoopStop(
+        "layout_changed",
+        `${failure.message} Агент зупинено, зверніться до адміністратора.`,
+      );
     }
   }
 
@@ -354,7 +364,8 @@ export class AgentLoop {
       } catch (error) {
         lastError = error;
         const retryable =
-          error instanceof ServerUnreachableError || (error instanceof ServerError && error.status >= 500);
+          error instanceof ServerUnreachableError ||
+          (error instanceof ServerError && error.status >= 500);
         if (!retryable || attempt === SUBMIT_ATTEMPTS) break;
         // Do not use the wake signal here: a stop request must not drop a result.
         await defaultSleep(1000 * 2 ** (attempt - 1), new AbortController().signal);
@@ -364,7 +375,8 @@ export class AgentLoop {
   }
 
   private rethrowFatalServerError(error: unknown): void {
-    if (error instanceof UpgradeRequiredError) throw new LoopStop("upgrade_required", error.message);
+    if (error instanceof UpgradeRequiredError)
+      throw new LoopStop("upgrade_required", error.message);
     if (error instanceof UnauthorizedError) throw new LoopStop("unauthorized", error.message);
   }
 
@@ -393,7 +405,10 @@ export function summarizeFacts(facts: TaskFacts): string {
   const mr = facts.missingRegister;
   if (mr.status === "http_error") parts.push(`РЗ: HTTP ${mr.httpStatus ?? "?"}`);
   else if (mr.status === "ok") {
-    if (!mr.recordFound) parts.push(mr.ambiguous ? `РЗ: неоднозначно (${mr.candidateCount})` : "РЗ: картку не знайдено");
+    if (!mr.recordFound)
+      parts.push(
+        mr.ambiguous ? `РЗ: неоднозначно (${mr.candidateCount})` : "РЗ: картку не знайдено",
+      );
     else if (mr.questionnaireFound) parts.push("РЗ: анкета");
     else parts.push(`РЗ: родичів ${mr.relativesCount}`);
   }

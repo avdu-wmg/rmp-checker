@@ -5,7 +5,13 @@
 // long-running claim/heartbeat loop. The side panel stays alive while it is
 // open, so the agent works only while the panel is open in some window.
 
-import { AgentLoop, type AgentPhase, type LogLevel, type LoopState, type StopReason } from "../agent/loop";
+import {
+  AgentLoop,
+  type AgentPhase,
+  type LogLevel,
+  type LoopState,
+  type StopReason,
+} from "../agent/loop";
 import {
   agentVersion,
   defaultDeviceName,
@@ -92,7 +98,11 @@ function setStatus(text: string, kind: "" | "success" | "error" = ""): void {
   ui.status.className = `status${kind ? ` ${kind}` : ""}`;
 }
 
-function setPill(element: HTMLElement, text: string, kind: "muted" | "ok" | "warn" | "error"): void {
+function setPill(
+  element: HTMLElement,
+  text: string,
+  kind: "muted" | "ok" | "warn" | "error",
+): void {
   element.textContent = text;
   element.className = `pill pill-${kind}`;
 }

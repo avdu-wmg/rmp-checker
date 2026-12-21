@@ -44,7 +44,7 @@ content script in the logged-in `rmp.mvs.gov.ua` tab (same-origin `fetch` with
 cookies + `DOMParser`) and submits raw facts. The server computes the output
 columns.
 
-- **Build:** `pnpm install && pnpm build` → load `dist/` via *Load unpacked*.
+- **Build:** `pnpm install && pnpm build` → load `dist/` via _Load unpacked_.
 - **Test:** `pnpm test`. Parsers are pure functions over `Document` and are
   tested against synthetic fixtures in `tests/fixtures/registry/`; anonymized
   real pages can be dropped into `tests/fixtures/registry/real/`.
@@ -53,11 +53,11 @@ columns.
 
 ### Layout
 
-| Path | Purpose |
-| --- | --- |
-| `src/registry/` | Normalization, registry fetcher, EVG / missing register / dndekc parsers |
-| `src/content/` | Content script: runs one pipeline step per message |
-| `src/agent/` | Claim → run → submit loop, pipeline, pairing, storage, tab binding |
-| `src/server/` | Typed client for the agent HTTP API |
-| `src/sidepanel/` | UI; also hosts the agent loop (MV3 service workers idle out) |
-| `src/background/` | Opens the side panel, badge watchdog |
+| Path              | Purpose                                                                  |
+| ----------------- | ------------------------------------------------------------------------ |
+| `src/registry/`   | Normalization, registry fetcher, EVG / missing register / dndekc parsers |
+| `src/content/`    | Content script: runs one pipeline step per message                       |
+| `src/agent/`      | Claim → run → submit loop, pipeline, pairing, storage, tab binding       |
+| `src/server/`     | Typed client for the agent HTTP API                                      |
+| `src/sidepanel/`  | UI; also hosts the agent loop (MV3 service workers idle out)             |
+| `src/background/` | Opens the side panel, badge watchdog                                     |

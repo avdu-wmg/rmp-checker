@@ -14,7 +14,7 @@ permissions:
 
 env:
   PHP_VERSION: "8.4"
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
   IMAGE_NAME: ghcr.io/${{ github.repository }}/server
 
 jobs:

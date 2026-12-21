@@ -35,7 +35,10 @@ function dndekcRoute(url: URL): string | null {
 
 describe("buildDndekcPath", () => {
   it("builds owner query with optional archive flag and page", () => {
-    const url = new URL(buildDndekcPath({ ...owner, lastName: "ОБʼЄКТНИЙ" }, true, 3), REGISTRY_ORIGIN);
+    const url = new URL(
+      buildDndekcPath({ ...owner, lastName: "ОБʼЄКТНИЙ" }, true, 3),
+      REGISTRY_ORIGIN,
+    );
     expect(url.pathname).toBe("/dndekc/");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       ownerLastName__icontains: "ОБЄКТНИЙ",
@@ -89,7 +92,9 @@ describe("parseDndekcRows", () => {
   });
 
   it("throws LayoutChangedError without the table", () => {
-    expect(() => parseDndekcRows(loadFixture("layout-changed.html"), owner)).toThrow(LayoutChangedError);
+    expect(() => parseDndekcRows(loadFixture("layout-changed.html"), owner)).toThrow(
+      LayoutChangedError,
+    );
   });
 });
 
@@ -111,13 +116,19 @@ describe("collectDndekcRows", () => {
   it("follows pagination until an empty page", async () => {
     const fetcher = createFakeFetcher(dndekcRoute);
     const result = await collectDndekcRows(owner, null, fetcher);
-    expect(result.candidates.map((row) => row.cardNumber)).toEqual(["АЦК-0001", "АЦК-0003", "АЦК-0004"]);
+    expect(result.candidates.map((row) => row.cardNumber)).toEqual([
+      "АЦК-0001",
+      "АЦК-0003",
+      "АЦК-0004",
+    ]);
     expect(fetcher.requests).toHaveLength(3);
     expect(result.acknowledgedArchiveFilter).toBe(false);
   });
 
   it("stops when a page repeats (page param ignored by the server)", async () => {
-    const fetcher = createFakeFetcher((url) => (url.pathname === "/dndekc/" ? "dndekc-page1.html" : null));
+    const fetcher = createFakeFetcher((url) =>
+      url.pathname === "/dndekc/" ? "dndekc-page1.html" : null,
+    );
     const result = await collectDndekcRows(owner, null, fetcher);
     expect(result.candidates).toHaveLength(2);
     expect(fetcher.requests).toHaveLength(2);
@@ -182,7 +193,9 @@ describe("searchDndekc", () => {
   });
 
   it("returns ok with no candidates and skips archive queries", async () => {
-    const fetcher = createFakeFetcher((url) => (url.pathname === "/dndekc/" ? "dndekc-empty.html" : null));
+    const fetcher = createFakeFetcher((url) =>
+      url.pathname === "/dndekc/" ? "dndekc-empty.html" : null,
+    );
     await expect(searchDndekc(owner, fetcher)).resolves.toEqual({ status: "ok", candidates: [] });
     expect(fetcher.requests).toHaveLength(1);
   });

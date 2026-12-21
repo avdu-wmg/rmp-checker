@@ -37,9 +37,9 @@ describe("parseEvgPage", () => {
 
   it("tolerates Latin look-alikes and case in the input", () => {
     // Latin "I" in "IВАН", lower-case middle name
-    expect(parseEvgPage(doc, { ...person, firstName: "IВАН", middleName: "петрович" }).exactMatchFound).toBe(
-      true,
-    );
+    expect(
+      parseEvgPage(doc, { ...person, firstName: "IВАН", middleName: "петрович" }).exactMatchFound,
+    ).toBe(true);
   });
 
   it("matches names with a different apostrophe", () => {
@@ -71,7 +71,9 @@ describe("parseEvgPage", () => {
   });
 
   it("throws LayoutChangedError when the table is missing", () => {
-    expect(() => parseEvgPage(loadFixture("layout-changed.html"), person)).toThrow(LayoutChangedError);
+    expect(() => parseEvgPage(loadFixture("layout-changed.html"), person)).toThrow(
+      LayoutChangedError,
+    );
   });
 });
 

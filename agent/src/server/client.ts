@@ -96,14 +96,22 @@ export class ServerClient {
   }
 
   async heartbeat(taskId: string): Promise<HeartbeatResponse> {
-    const response = await this.request(`/api/agent/tasks/${encodeURIComponent(taskId)}/heartbeat`, undefined, {
-      taskScoped: true,
-    });
+    const response = await this.request(
+      `/api/agent/tasks/${encodeURIComponent(taskId)}/heartbeat`,
+      undefined,
+      {
+        taskScoped: true,
+      },
+    );
     return (await response.json()) as HeartbeatResponse;
   }
 
   async submitResult(taskId: string, facts: TaskFacts): Promise<void> {
-    await this.request(`/api/agent/tasks/${encodeURIComponent(taskId)}/result`, { facts }, { taskScoped: true });
+    await this.request(
+      `/api/agent/tasks/${encodeURIComponent(taskId)}/result`,
+      { facts },
+      { taskScoped: true },
+    );
   }
 
   async submitFailure(taskId: string, failure: FailureInfo): Promise<void> {

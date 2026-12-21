@@ -38,12 +38,15 @@ async function waitForTabReady(tabId: number, timeoutMs = 20_000): Promise<chrom
     if (tab.status === "complete") return tab;
     await sleep(250);
   }
-  throw new TabUnavailableError("Вкладка реєстру ще завантажується. Дочекайтеся відкриття сторінки.");
+  throw new TabUnavailableError(
+    "Вкладка реєстру ще завантажується. Дочекайтеся відкриття сторінки.",
+  );
 }
 
 async function ping(tabId: number): Promise<boolean> {
   try {
-    const response = (await chrome.tabs.sendMessage(tabId, { type: MSG_PING })) as PingResponse | undefined;
+    const response = (await chrome.tabs.sendMessage(tabId, { type: MSG_PING })) as
+      PingResponse | undefined;
     return Boolean(response?.ok);
   } catch {
     return false;
@@ -105,7 +108,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 function isChannelError(error: unknown): boolean {
   const text = error instanceof Error ? error.message : String(error);
-  return /message channel closed|receiving end does not exist|could not establish connection/i.test(text);
+  return /message channel closed|receiving end does not exist|could not establish connection/i.test(
+    text,
+  );
 }
 
 /**
@@ -135,7 +140,10 @@ async function sendStep<S extends StepName>(
       throw new StepFailedError(response.error.code, response.error.message);
     } catch (error) {
       lastError = error;
-      if (error instanceof RegistryError && (error.code === "AUTH_REQUIRED" || error.code === "LAYOUT_CHANGED")) {
+      if (
+        error instanceof RegistryError &&
+        (error.code === "AUTH_REQUIRED" || error.code === "LAYOUT_CHANGED")
+      ) {
         break;
       }
       if (attempt < STEP_ATTEMPTS) await sleep(RETRY_BASE_MS * attempt);
@@ -151,6 +159,7 @@ async function sendStep<S extends StepName>(
 /** StepRunner that executes every step in the bound registry tab. */
 export const tabStepRunner: StepRunner = {
   evg: (person) => sendStep<"evg">({ type: MSG_STEP, step: "evg", person }),
-  missingRegister: (person) => sendStep<"missingRegister">({ type: MSG_STEP, step: "missingRegister", person }),
+  missingRegister: (person) =>
+    sendStep<"missingRegister">({ type: MSG_STEP, step: "missingRegister", person }),
   dndekc: (owner) => sendStep<"dndekc">({ type: MSG_STEP, step: "dndekc", owner }),
 };

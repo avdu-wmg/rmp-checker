@@ -59,7 +59,10 @@ export function parseEvgPage(doc: Document, person: MissingPerson): EvgParseResu
   return { exactMatchFound: false };
 }
 
-export async function searchEvg(person: MissingPerson, fetchDocument: RegistryFetcher): Promise<EvgFacts> {
+export async function searchEvg(
+  person: MissingPerson,
+  fetchDocument: RegistryFetcher,
+): Promise<EvgFacts> {
   try {
     const { doc } = await fetchDocument(buildEvgPath(person));
     return { status: "ok", ...parseEvgPage(doc, person) };
