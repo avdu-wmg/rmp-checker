@@ -28,6 +28,13 @@ updates:
         patterns: ["eslint*", "@eslint/*", "typescript*", "@types/*", "prettier", "globals"]
       build-and-test:
         patterns: ["vite", "vitest", "@crxjs/*", "happy-dom"]
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet; lift once it does.
+      - dependency-name: typescript
+        versions: [">=7"]
+      # Keep Node types on the major that CI and release builds run (NODE_VERSION).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /docker/frankenphp
