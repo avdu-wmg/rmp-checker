@@ -1,0 +1,15 @@
+digraph G {
+  rankdir=LR; nodesep=0.45; ranksep=1.1; fontname="DejaVu Sans";
+  node [shape=box, style="rounded,filled", fillcolor=white, color="#334155", fontname="DejaVu Sans", fontsize=11, margin="0.18,0.1"];
+  edge [color="#475569", fontname="DejaVu Sans", fontsize=9];
+  subgraph cluster_op { label="Робоче місце оператора (Chrome)"; style="rounded,filled"; fillcolor="#eef2ff"; color="#6366f1"; fontsize=12;
+    ui [label="Вебінтерфейс"]; agent [label="Агент\n(розширення Chrome)"]; tab [label="Вкладка реєстру\n(сесія оператора)"]; }
+  subgraph cluster_srv { label="Сервер RMP Checker"; labeljust=l; style="rounded,filled"; fillcolor="#ecfdf5"; color="#10b981"; fontsize=12;
+    app [label="Застосунок\nвебінтерфейс, API агента"]; hub [label="Хаб Mercure\nживі оновлення"]; worker [label="Обробник\nімпорт, результат, очищення"]; }
+  subgraph cluster_ext { label="Зовнішні сервіси замовника"; style="rounded,filled"; fillcolor="#fffbeb"; color="#f59e0b"; fontsize=12;
+    db [label="PostgreSQL", shape=cylinder]; s3 [label="Сховище S3\nфайли XLSX", shape=cylinder]; }
+  reg [label="rmp.mvs.gov.ua\nЄВГ, Реєстр зниклих, ДНДЕКЦ", fillcolor="#fee2e2", color="#dc2626"];
+  ui -> app [label="HTTPS"]; hub -> ui [label="SSE"]; agent -> app [label="HTTPS: рядок / факти"];
+  agent -> tab; tab -> reg [label="HTTPS під обліковим\nзаписом оператора"];
+  app -> hub; worker -> hub; app -> db; app -> s3; worker -> db; worker -> s3;
+}
